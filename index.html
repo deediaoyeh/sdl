@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 協作自主學習實作工作坊｜互動練習網站</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f0f4fa;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn:hover { background: var(--surface-soft); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-accent:hover { opacity: 0.92; }
+    .btn-danger { color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    /* Profile & Progress Bar */
+    .meta-strip {
+      max-width: 1240px;
+      margin: 16px auto 0;
+      padding: 0 20px;
+    }
+
+    .meta-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .meta-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .meta-field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .meta-field input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.88rem;
+      width: 125px;
+      color: var(--text);
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    /* Main Layout */
+    .layout {
+      max-width: 1240px;
+      margin: 18px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 84px;
+    }
+
+    .stage-group { margin-bottom: 14px; }
+    .stage-group:last-child { margin-bottom: 0; }
+
+    .stage-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      margin-bottom: 4px;
+    }
+
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--text);
+      margin-bottom: 3px;
+      transition: all 0.15s;
+    }
+
+    .nav-item:hover:not(:disabled) { background: var(--surface-soft); }
+    .nav-item.active {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-item:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .nav-badge {
+      font-size: 0.74rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .nav-item.done .nav-badge {
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    /* Workspace Card */
+    .workspace {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      box-shadow: var(--shadow);
+      min-height: 540px;
+    }
+
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .step-tag.no-ai {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .step-desc {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Form Controls */
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .field input[type="text"],
+    .field input[type="url"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Prompt Box */
+    .prompt-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+
+    .prompt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .prompt-head span {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .prompt-text {
+      margin: 0;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .copy-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #1d4ed8; }
+
+    /* Teacher Database Chips */
+    .example-drawer {
+      background: var(--accent-soft);
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .example-drawer-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid #5eead4;
+      background: #fff;
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { background: #ccfbf1; }
+
+    /* SMART Check Pills */
+    .smart-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .smart-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 0.83rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .smart-pill input { accent-color: var(--primary); }
+
+    /* Mind Map Editor */
+    .branch-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--surface-soft);
+      margin-bottom: 10px;
+    }
+
+    .mindmap-preview {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+      margin-top: 12px;
+      overflow-x: auto;
+    }
+
+    /* No-AI Banner */
+    .no-ai-banner {
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    /* Timeline Visual */
+    .timeline-sandbox {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-soft);
+      padding: 14px;
+      border-radius: 12px;
+      margin: 12px 0;
+    }
+
+    .timeline-node {
+      flex: 1;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .timeline-mid {
+      flex: 1.4;
+      border: 2px dashed #f59e0b;
+      background: #fffbeb;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+
+    .data-table th, .data-table td {
+      border: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .data-table th {
+      background: var(--surface-soft);
+      font-weight: 700;
+    }
+
+    .data-table input {
+      width: 100%;
+      border: 1px solid transparent;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+
+    .data-table input:focus {
+      border-color: var(--primary);
+      outline: none;
+      background: #fff;
+    }
+
+    /* Step Footer */
+    .step-footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .complete-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      cursor: pointer;
+    }
+
+    .complete-toggle.checked {
+      background: var(--success-soft);
+      border-color: #86efac;
+      color: var(--success);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Print View (All 10 Steps Summary) */
+    #print-summary { display: none; }
+
+    @media print {
+      .topbar, .meta-strip, .layout, .toast { display: none !important; }
+      #print-summary {
+        display: block !important;
+        padding: 10px;
+        font-size: 11pt;
+      }
+      .print-block {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+        page-break-inside: avoid;
+      }
+      .print-block h3 { margin: 0 0 6px; font-size: 12pt; }
+      .print-block p { margin: 3px 0; white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>AI 協作自主學習實作工作坊</h1>
+      <p>先形成自己的問題、看見自己的思考，再與 AI 一起前進</p>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="mode-switch" title="依學習者需求切換鷹架模式">
+        <button class="mode-btn active" id="mode-guided" onclick="setMode('guided')">完整引導模式</button>
+        <button class="mode-btn" id="mode-free" onclick="setMode('free')">精實框架模式</button>
+      </div>
+      <button class="btn" onclick="exportJSON()">匯出進度</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">匯入進度</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <button class="btn btn-primary" onclick="printPortfolio()">匯出／列印實作單</button>
+      <button class="btn btn-danger" onclick="resetAll()">重設</button>
+    </div>
+  </header>
+
+  <!-- Student Info & Progress -->
+  <section class="meta-strip">
+    <div class="meta-card">
+      <div class="meta-inputs">
+        <label class="meta-field">班級 <input type="text" id="meta-class" placeholder="例如：高一忠" oninput="updateMeta('className', this.value)" /></label>
+        <label class="meta-field">姓名 <input type="text" id="meta-name" placeholder="請輸入姓名" oninput="updateMeta('studentName', this.value)" /></label>
+        <label class="meta-field">日期 <input type="text" id="meta-date" placeholder="YYYY-MM-DD" oninput="updateMeta('date', this.value)" /></label>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <span class="progress-text" id="progress-text">已完成 0 / 10</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <section class="workspace" id="workspace"></section>
+  </main>
+
+  <!-- Print Portfolio Container -->
+  <section id="print-summary"></section>
+
+  <div class="toast" id="toast">已複製到剪貼簿！</div>
+
+  <script>
+    const STORAGE_KEY = "ai_sdl_workshop_v1";
+
+    const DEFAULT_18_WEEKS = Array.from({ length: 18 }, (_, i) => ({
+      week: `第 ${i + 1} 週`,
+      content: "",
+      note: "",
+      check: ""
+    }));
+
+    const DEFAULT_STATE = {
+      mode: "guided",
+      currentStep: 1,
+      completed: {},
+      meta: {
+        className: "",
+        studentName: "",
+        date: new Date().toISOString().slice(0, 10)
+      },
+      data: {
+        topic: "",
+        smartGoal: "",
+        smartChecks: { S: false, M: false, A: false, R: false, T: false },
+        targetAudience: "",
+        deadline: "",
+        resources: "",
+        deliverable: "",
+        revisedGoal: "",
+        known: "",
+        unknown: "",
+        mindmapMode: "standard",
+        branches: [
+          { title: "核心概念與基礎知識", items: "" },
+          { title: "工具與實作方法", items: "" },
+          { title: "資料查證與範例參考", items: "" },
+          { title: "產出製作與檢核修正", items: "" }
+        ],
+        mindmapNotes: "",
+        selfStart: "",
+        selfEnd: "",
+        selfIdeas: "",
+        sources: [
+          { title: "", url: "" },
+          { title: "", url: "" }
+        ],
+        notebookNotes: "",
+        timelinePhases: [
+          { phase: "第一階段：探索與打底", time: "第 1–4 週", task: "", outcome: "" },
+          { phase: "第二階段：核心實作", time: "第 5–12 週", task: "", outcome: "" },
+          { phase: "第三階段：統整與發表", time: "第 13–18 週", task: "", outcome: "" }
+        ],
+        ogsmO: "",
+        ogsmG: "",
+        ogsmS: "",
+        ogsmM: "",
+        ogsmFix: "",
+        weeks18: DEFAULT_18_WEEKS,
+        reflectLearned: "",
+        reflectDifficulty: "",
+        reflectNext: "",
+        exitLearned: "",
+        exitConfused: "",
+        exitNext: ""
+      }
+    };
+
+    const STEPS_META = [
+      { id: 1, stage: "階段一｜形成方向", title: "01｜確認 SMART 目標", desc: "輸入自己的主題，利用 AI 修訂成具體、可衡量且有期限的目標。" },
+      { id: 2, stage: "階段一｜形成方向", title: "02｜加入條件", desc: "加入實際的對象、時間、資源限制與預期作品，讓目標落地。" },
+      { id: 3, stage: "階段二｜盤點起點", title: "03｜找出學習起點", desc: "請 AI 一次問一題（最多五題），整理自己「已經會」與「還不會」的部分。" },
+      { id: 4, stage: "階段三｜規劃路徑", title: "04｜繪製心智圖", desc: "整理 4～6 個主要知識或工作分支，建構自己的心智圖架構。" },
+      { id: 5, stage: "階段三｜規劃路徑", title: "05｜加入自己的想法", desc: "先寫起點與終點，刻意留白中段，加入自己的疑問與想法。", noAI: true },
+      { id: 6, stage: "階段三｜規劃路徑", title: "06｜搜尋與 Notebook", desc: "找至少兩份原始資料加入 NotebookLM，要求標明引用來源。" },
+      { id: 7, stage: "階段三｜規劃路徑", title: "07｜繪製完整時間軸", desc: "將學習期限切成階段，列出每階段的時間、任務與可檢查成果。" },
+      { id: 8, stage: "階段三｜規劃路徑", title: "08｜OGSM 與 18 週規劃", desc: "用 OGSM 檢視時間軸並標註修正點，產出 18 週自主學習規劃表。" },
+      { id: 9, stage: "階段四｜行動與省思", title: "09｜與 AI 對話並寫省思", desc: "回答 AI 三題省思提問，再用自己的話寫下反思。" },
+      { id: 10, stage: "階段四｜行動與省思", title: "10｜EXIT TICKET 離堂小紙條", desc: "不問 AI，獨立完成今日學習總結與下一步行動。", noAI: true }
+    ];
+
+    const TEACHER_EXAMPLES = [
+      { label: "Python 成績視覺化工具", topic: "用 Python 學會資料整理與繪製班級成績統計圖表" },
+      { label: "雙語自然探究教案", topic: "設計一份結合 AI 圖像生成的國中雙語自然探究教案" },
+      { label: "數位健康宣導短片", topic: "製作一支 3 分鐘的高中生數位健康與社群媒體思辨短片" },
+      { label: "台股基礎財報閱讀", topic: "學會看懂上市櫃公司三大財務報表並建立個股觀察筆記" }
+    ];
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          meta: { ...DEFAULT_STATE.meta, ...(parsed.meta || {}) },
+          data: {
+            ...DEFAULT_STATE.data,
+            ...(parsed.data || {}),
+            smartChecks: { ...DEFAULT_STATE.data.smartChecks, ...((parsed.data && parsed.data.smartChecks) || {}) }
+          }
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateProgressUI();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("已複製提示語，可直接貼到 Gemini / NotebookLM！");
+      }).catch(() => {
+        showToast("複製失敗，請手動選取複製");
+      });
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById("mode-guided").classList.toggle("active", mode === "guided");
+      document.getElementById("mode-free").classList.toggle("active", mode === "free");
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    function updateMeta(key, val) {
+      state.meta[key] = val;
+      saveState();
+    }
+
+    function updateData(key, val) {
+      state.data[key] = val;
+      saveState();
+    }
+
+    function toggleComplete(stepId) {
+      state.completed[stepId] = !state.completed[stepId];
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    function isStepUnlocked(stepId) {
+      if (state.mode === "free") return true;
+      if (stepId === 1) return true;
+      return Boolean(state.completed[stepId - 1]);
+    }
+
+    function goToStep(stepId) {
+      if (!isStepUnlocked(stepId)) {
+        showToast("完整引導模式：請先完成上一步並勾選「完成」解鎖！");
+        return;
+      }
+      state.currentStep = stepId;
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateProgressUI() {
+      const doneCount = STEPS_META.filter(s => state.completed[s.id]).length;
+      document.getElementById("progress-fill").style.width = `${(doneCount / 10) * 100}%`;
+      document.getElementById("progress-text").textContent = `已完成 ${doneCount} / 10`;
+    }
+
+    function renderSidebar() {
+      const sidebar = document.getElementById("sidebar");
+      const stages = [...new Set(STEPS_META.map(s => s.stage))];
+      sidebar.innerHTML = stages.map(stage => {
+        const items = STEPS_META.filter(s => s.stage === stage).map(s => {
+          const isDone = Boolean(state.completed[s.id]);
+          const isActive = state.currentStep === s.id;
+          const unlocked = isStepUnlocked(s.id);
+          return `
+            <button
+              class="nav-item ${isActive ? "active" : ""} ${isDone ? "done" : ""}"
+              onclick="goToStep(${s.id})"
+              ${unlocked ? "" : "disabled"}
+            >
+              <span>${esc(s.title)}</span>
+              <span class="nav-badge">${isDone ? "✓ 完成" : (unlocked ? "待辦" : "鎖定")}</span>
+            </button>
+          `;
+        }).join("");
+        return `<div class="stage-group"><div class="stage-label">${esc(stage)}</div>${items}</div>`;
+      }).join("");
+    }
+
+    function promptCardHTML(label, promptId, promptText) {
+      return `
+        <div class="prompt-box">
+          <div class="prompt-head">
+            <span>${esc(label)}</span>
+            <button class="copy-btn" onclick="copyText(document.getElementById('${promptId}').innerText)">一鍵複製提示語</button>
+          </div>
+          <p class="prompt-text" id="${promptId}">${esc(promptText)}</p>
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const step = STEPS_META.find(s => s.id === state.currentStep);
+      const d = state.data;
+      const isDone = Boolean(state.completed[step.id]);
+      let body = "";
+
+      if (step.id === 1) {
+        const topic = d.topic.trim() || "OOOO";
+        const prompt = `請用 SMART 架構，將「${topic}」改寫成具體、可衡量且有期限的學習目標。`;
+        body = `
+          <div class="example-drawer">
+            <div class="example-drawer-title">💡 想不到主題？點選教師資料庫範例快速帶入：</div>
+            <div class="chip-row">
+              ${TEACHER_EXAMPLES.map((ex, i) => `<button class="chip" onclick="applyExample(${i})">${esc(ex.label)}</button>`).join("")}
+            </div>
+          </div>
+          <div class="field">
+            <label>我的自主學習主題</label>
+            <input type="text" value="${esc(d.topic)}" placeholder="輸入你想學的主題，例如：用 Python 做出成績分析圖表" oninput="updateTopicLive(this.value)" />
+          </div>
+          ${promptCardHTML("步驟 01 提示語（自動帶入你的主題）", "p-step1", prompt)}
+          <div class="field">
+            <label>SMART 目標（貼上 AI 修訂後的目標，並自行微調）</label>
+            <textarea rows="3" placeholder="貼上修訂後的 SMART 目標..." oninput="updateData('smartGoal', this.value)">${esc(d.smartGoal)}</textarea>
+            <div class="smart-checks">
+              ${[
+                ["S", "S 具體：我要學會什麼"],
+                ["M", "M 可衡量：成果標準"],
+                ["A", "A 可達成：資源足夠"],
+                ["R", "R 相關：呼應動機"],
+                ["T", "T 有期限：預計完成日"]
+              ].map(([k, txt]) => `
+                <label class="smart-pill">
+                  <input type="checkbox" ${d.smartChecks[k] ? "checked" : ""} onchange="toggleSmartCheck('${k}', this.checked)" />
+                  ${esc(txt)}
+                </label>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else if (step.id === 2) {
+        const g = d.smartGoal.trim() || "OOOO";
+        const t = d.targetAudience.trim() || "OOOO";
+        const dl = d.deadline.trim() || "OOOO";
+        const res = d.resources.trim() || "OOOO";
+        const del = d.deliverable.trim() || "OOOO";
+        const prompt = `我的學習目標是「${g}」；對象是「${t}」，期限是「${dl}」，可用資源與限制是「${res}」，希望完成的作品是「${del}」。請依條件修訂目標。`;
+        body = `
+          <div class="grid-2">
+            <div class="field">
+              <label>對象</label>
+              <input type="text" value="${esc(d.targetAudience)}" placeholder="例如：高一學生／自己" oninput="updateStep2Field('targetAudience', this.value)" />
+            </div>
+            <div class="field">
+              <label>期限</label>
+              <input type="text" value="${esc(d.deadline)}" placeholder="例如：18 週／本學期末" oninput="updateStep2Field('deadline', this.value)" />
+            </div>
+            <div class="field">
+              <label>可用資源與限制</label>
+              <input type="text" value="${esc(d.resources)}" placeholder="例如：每週 2 小時、免費版 Gemini" oninput="updateStep2Field('resources', this.value)" />
+            </div>
+            <div class="field">
+              <label>希望完成的作品</label>
+              <input type="text" value="${esc(d.deliverable)}" placeholder="例如：一份互動網頁或教案 PDF" oninput="updateStep2Field('deliverable', this.value)" />
+            </div>
+          </div>
+          ${promptCardHTML("步驟 02 提示語（自動帶入 SMART 目標與條件）", "p-step2", prompt)}
+          <div class="field">
+            <label>修訂後目標</label>
+            <textarea rows="3" placeholder="貼上依條件修訂後的目標..." oninput="updateData('revisedGoal', this.value)">${esc(d.revisedGoal)}</textarea>
+          </div>
+        `;
+      } else if (step.id === 3) {
+        const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
+        const prompt = `我目前的學習目標是「${g}」。請一次問我一個問題，最多五題，辨識我已經會與還不會的部分，等我回答後再繼續。`;
+        body = `
+          ${promptCardHTML("步驟 03 提示語（一次一題，最多 5 題）", "p-step3", prompt)}
+          <div class="grid-2">
+            <div class="field">
+              <label>✅ 我已經會（Known）</label>
+              <textarea rows="5" placeholder="回答 AI 五題後，整理出你已經具備的能力或知識..." oninput="updateData('known', this.value)">${esc(d.known)}</textarea>
+            </div>
+            <div class="field">
+              <label>❓ 我還不會（Unknown）</label>
+              <textarea rows="5" placeholder="列出還不清楚、需要查資料或練習的部分..." oninput="updateData('unknown', this.value)">${esc(d.unknown)}</textarea>
+            </div>
+          </div>
+        `;
+      } else if (step.id === 4) {
+        const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
+        const startStr = `已知：${d.known.trim() || "OOOO"}；還不會：${d.unknown.trim() || "OOOO"}`;
+        const promptStd = `請依據我的學習目標「${g}」與起點「${startStr}」，整理 4～6 個主要知識或工作分支，並列出各分支重點，方便我繪製心智圖。`;
+        const promptLesson = `完整的教案設計必須包括那些項目`;
+        const activePrompt = d.mindmapMode === "lesson" ? promptLesson : promptStd;
+        body = `
+          <div class="field">
+            <label>切換提示語類型</label>
+            <div class="chip-row">
+              <button class="chip" onclick="switchMindmapPrompt('standard')">自主學習心智圖版</button>
+              <button class="chip" onclick="switchMindmapPrompt('lesson')">教案設計項目版</button>
+            </div>
+          </div>
+          ${promptCardHTML("步驟 04 提示語", "p-step4", activePrompt)}
+          <div class="field">
+            <label>互動心智圖分支編輯（4～6 個主要分支）</label>
+            <div id="branches-list">
+              ${d.branches.map((b, idx) => `
+                <div class="branch-card">
+                  <div class="grid-2">
+                    <input type="text" value="${esc(b.title)}" placeholder="分支 ${idx + 1} 名稱" oninput="updateBranch(${idx}, 'title', this.value)" />
+                    <input type="text" value="${esc(b.items)}" placeholder="分支重點（可用頓號分隔）" oninput="updateBranch(${idx}, 'items', this.value)" />
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="chip-row" style="margin-top:8px;">
+              <button class="btn btn-sm" onclick="addBranch()">＋ 新增分支</button>
+              <button class="btn btn-sm" onclick="removeBranch()">－ 減少分支</button>
+              <button class="btn btn-sm btn-accent" onclick="downloadMindmapSVG()">下載心智圖 (.svg)</button>
+            </div>
+          </div>
+          <div class="mindmap-preview" id="mindmap-svg-wrap"></div>
+        `;
+      } else if (step.id === 5) {
+        body = `
+          <div class="no-ai-banner">🧠 獨立思考區：本步驟刻意不提供 AI 提示語。請先只寫起點與終點，在中間加入自己的疑問與想法，再進入下一步查證資料。</div>
+          <div class="timeline-sandbox">
+            <div class="timeline-node">
+              <strong>起點（現在）</strong>
+              <textarea rows="3" style="margin-top:6px;width:100%;" placeholder="我現在的位置..." oninput="updateData('selfStart', this.value)">${esc(d.selfStart)}</textarea>
+            </div>
+            <div class="timeline-mid">
+              <strong>✍️ 中段留白：我的規劃與不熟悉的疑問</strong>
+              <textarea rows="4" style="margin-top:6px;width:100%;" placeholder="不急著問 AI，寫下你覺得需要先搞懂什麼..." oninput="updateData('selfIdeas', this.value)">${esc(d.selfIdeas)}</textarea>
+            </div>
+            <div class="timeline-node">
+              <strong>終點（目標）</strong>
+              <textarea rows="3" style="margin-top:6px;width:100%;" placeholder="最後想達成的樣子..." oninput="updateData('selfEnd', this.value)">${esc(d.selfEnd)}</textarea>
+            </div>
+          </div>
+        `;
+      } else if (step.id === 6) {
+        const topic = d.topic.trim() || "OOOO";
+        const prompt = `請只根據我匯入的資料，整理與「${topic}」相關的三個重點，標明引用來源；若來源不足，請指出。`;
+        const validCount = d.sources.filter(s => s.title.trim() || s.url.trim()).length;
+        body = `
+          <div class="field">
+            <label>已登錄資料來源（至少 2 份｜目前有效：${validCount} 份）</label>
+            ${d.sources.map((s, idx) => `
+              <div class="grid-2" style="margin-bottom:8px;">
+                <input type="text" value="${esc(s.title)}" placeholder="資料來源 ${idx + 1} 名稱" oninput="updateSource(${idx}, 'title', this.value)" />
+                <input type="url" value="${esc(s.url)}" placeholder="網址（選填，建議附上以便回頭查閱原網頁）" oninput="updateSource(${idx}, 'url', this.value)" />
+              </div>
+            `).join("")}
+            <button class="btn btn-sm" onclick="addSource()">＋ 新增資料來源</button>
+          </div>
+          ${promptCardHTML("步驟 06 NotebookLM 專用提示語（防止 AI 幻覺）", "p-step6", prompt)}
+          <div class="field">
+            <label>資料整理重點（記得閱讀原始網頁，避免 AI 整理漏掉關鍵資訊）</label>
+            <textarea rows="5" placeholder="貼上 NotebookLM 整理的 3 個重點與引用來源..." oninput="updateData('notebookNotes', this.value)">${esc(d.notebookNotes)}</textarea>
+          </div>
+        `;
+      } else if (step.id === 7) {
+        body = `
+          <p class="step-desc" style="margin-bottom:12px;">將學習期限切成數個階段，列出每階段的時間、任務與可檢查成果。</p>
+          <table class="data-table">
+            <thead>
+              <tr><th>階段名稱</th><th>時間區間</th><th>核心任務</th><th>可檢查成果</th></tr>
+            </thead>
+            <tbody>
+              ${d.timelinePhases.map((p, idx) => `
+                <tr>
+                  <td><input type="text" value="${esc(p.phase)}" oninput="updatePhase(${idx}, 'phase', this.value)" /></td>
+                  <td><input type="text" value="${esc(p.time)}" oninput="updatePhase(${idx}, 'time', this.value)" /></td>
+                  <td><input type="text" value="${esc(p.task)}" placeholder="輸入任務..." oninput="updatePhase(${idx}, 'task', this.value)" /></td>
+                  <td><input type="text" value="${esc(p.outcome)}" placeholder="可觀察的成果..." oninput="updatePhase(${idx}, 'outcome', this.value)" /></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          <div class="chip-row" style="margin-top:10px;">
+            <button class="btn btn-sm" onclick="addPhase()">＋ 新增階段</button>
+            <button class="btn btn-sm" onclick="removePhase()">－ 移除最後階段</button>
+          </div>
+        `;
+      } else if (step.id === 8) {
+        const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
+        const tlText = d.timelinePhases.map(p => `${p.phase}(${p.time}): ${p.task || "未填"}`).join("；");
+        const prompt = `依據我提供給你的圖片與時間軸（${tlText}），用 OGSM 的架構協助我完成我的目標「${g}」。你需要將我的目標切成一些階段目標，每個階段目標要建議我處理方式，還有提供每個目標是否達成的檢核。最後將它變成一份 18 週的自主學習規劃表格，欄位有：週次、學習內容、備註（方法、資源、策略）、檢核指標。`;
+        body = `
+          ${promptCardHTML("步驟 08 OGSM ＋ 18 週規劃表提示語", "p-step8", prompt)}
+          <div class="grid-2">
+            <div class="field"><label>O｜總目標</label><textarea rows="2" oninput="updateData('ogsmO', this.value)">${esc(d.ogsmO)}</textarea></div>
+            <div class="field"><label>G｜階段目標</label><textarea rows="2" oninput="updateData('ogsmG', this.value)">${esc(d.ogsmG)}</textarea></div>
+            <div class="field"><label>S｜策略</label><textarea rows="2" oninput="updateData('ogsmS', this.value)">${esc(d.ogsmS)}</textarea></div>
+            <div class="field"><label>M｜衡量</label><textarea rows="2" oninput="updateData('ogsmM', this.value)">${esc(d.ogsmM)}</textarea></div>
+          </div>
+          <div class="field">
+            <label style="color:var(--danger);">需要修正（檢視後覺得不合理或太趕的地方）</label>
+            <textarea rows="2" oninput="updateData('ogsmFix', this.value)">${esc(d.ogsmFix)}</textarea>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+            <strong>18 週自主學習規劃表（可直接編輯並匯出 CSV）</strong>
+            <button class="btn btn-sm btn-accent" onclick="export18WeeksCSV()">匯出 18 週規劃表 (.csv)</button>
+          </div>
+          <div style="max-height:320px;overflow-y:auto;margin-top:8px;border:1px solid var(--border);border-radius:10px;">
+            <table class="data-table" style="margin-top:0;">
+              <thead>
+                <tr><th style="width:76px;">週次</th><th>學習內容</th><th>備註（方法、資源、策略）</th><th>檢核指標</th></tr>
+              </thead>
+              <tbody>
+                ${d.weeks18.map((w, idx) => `
+                  <tr>
+                    <td><strong>${esc(w.week)}</strong></td>
+                    <td><input type="text" value="${esc(w.content)}" placeholder="學習內容..." oninput="updateWeek(${idx}, 'content', this.value)" /></td>
+                    <td><input type="text" value="${esc(w.note)}" placeholder="方法／資源／策略" oninput="updateWeek(${idx}, 'note', this.value)" /></td>
+                    <td><input type="text" value="${esc(w.check)}" placeholder="可觀察成果" oninput="updateWeek(${idx}, 'check', this.value)" /></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (step.id === 9) {
+        const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
+        const prompt = `請根據我的學習目標「${g}」與執行過程，一次問我一個省思問題（共三題），幫助我整理學到的內容、遇到的困難與下次改進方向。`;
+        body = `
+          ${promptCardHTML("步驟 09 三題省思對話提示語（可使用老師提供的對話工具）", "p-step9", prompt)}
+          <div class="field"><label>我學到了</label><textarea rows="3" oninput="updateData('reflectLearned', this.value)">${esc(d.reflectLearned)}</textarea></div>
+          <div class="field"><label>我遇到的困難</label><textarea rows="3" oninput="updateData('reflectDifficulty', this.value)">${esc(d.reflectDifficulty)}</textarea></div>
+          <div class="field"><label>下次我會</label><textarea rows="3" oninput="updateData('reflectNext', this.value)">${esc(d.reflectNext)}</textarea></div>
+        `;
+      } else if (step.id === 10) {
+        body = `
+          <div class="no-ai-banner">✍️ 純淨無 AI 區：請自己完成離堂小紙條，不用問 AI。完成後可點擊右上方「匯出／列印實作單」帶走你的完整作品。</div>
+          <div class="field"><label>① 我今天學會</label><textarea rows="3" oninput="updateData('exitLearned', this.value)">${esc(d.exitLearned)}</textarea></div>
+          <div class="field"><label>② 我還不懂</label><textarea rows="3" oninput="updateData('exitConfused', this.value)">${esc(d.exitConfused)}</textarea></div>
+          <div class="field"><label>③ 我的下一步</label><textarea rows="3" oninput="updateData('exitNext', this.value)">${esc(d.exitNext)}</textarea></div>
+          <button class="btn btn-primary" onclick="printPortfolio()">🎉 檢視並匯出完整實作單 (PDF)</button>
+        `;
+      }
+
+      document.getElementById("workspace").innerHTML = `
+        <div class="step-header">
+          <div>
+            <span class="step-tag ${step.noAI ? "no-ai" : ""}">${esc(step.stage)}${step.noAI ? "・無 AI 思考區" : ""}</span>
+            <h2 class="step-title">${esc(step.title)}</h2>
+            <p class="step-desc">${esc(step.desc)}</p>
+          </div>
+        </div>
+        ${body}
+        <div class="step-footer">
+          <button class="btn" onclick="goToStep(${Math.max(1, step.id - 1)})" ${step.id === 1 ? "disabled" : ""}>← 上一步</button>
+          <button class="complete-toggle ${isDone ? "checked" : ""}" onclick="toggleComplete(${step.id})">
+            ${isDone ? "☑ 已完成本步驟" : "☐ 標記為完成"}
+          </button>
+          <button class="btn btn-primary" onclick="goToStep(${Math.min(10, step.id + 1)})" ${step.id === 10 ? "disabled" : ""}>下一步 →</button>
+        </div>
+      `;
+
+      if (step.id === 4) renderMindmapSVG();
+    }
+
+    function applyExample(idx) {
+      state.data.topic = TEACHER_EXAMPLES[idx].topic;
+      saveState();
+      renderWorkspace();
+      showToast("已帶入教師範例主題！");
+    }
+
+    function updateTopicLive(val) {
+      state.data.topic = val;
+      saveState();
+      const el = document.getElementById("p-step1");
+      if (el) el.innerText = `請用 SMART 架構，將「${val.trim() || "OOOO"}」改寫成具體、可衡量且有期限的學習目標。`;
+    }
+
+    function toggleSmartCheck(k, checked) {
+      state.data.smartChecks[k] = checked;
+      saveState();
+    }
+
+    function updateStep2Field(key, val) {
+      state.data[key] = val;
+      saveState();
+      const d = state.data;
+      const el = document.getElementById("p-step2");
+      if (el) {
+        el.innerText = `我的學習目標是「${d.smartGoal.trim() || "OOOO"}」；對象是「${d.targetAudience.trim() || "OOOO"}」，期限是「${d.deadline.trim() || "OOOO"}」，可用資源與限制是「${d.resources.trim() || "OOOO"}」，希望完成的作品是「${d.deliverable.trim() || "OOOO"}」。請依條件修訂目標。`;
+      }
+    }
+
+    function switchMindmapPrompt(mode) {
+      state.data.mindmapMode = mode;
+      saveState();
+      renderWorkspace();
+    }
+
+    function updateBranch(idx, key, val) {
+      state.data.branches[idx][key] = val;
+      saveState();
+      renderMindmapSVG();
+    }
+
+    function addBranch() {
+      if (state.data.branches.length >= 6) return showToast("建議維持 4～6 個主要分支即可");
+      state.data.branches.push({ title: `新分支 ${state.data.branches.length + 1}`, items: "" });
+      saveState();
+      renderWorkspace();
+    }
+
+    function removeBranch() {
+      if (state.data.branches.length <= 2) return showToast("至少保留 2 個分支");
+      state.data.branches.pop();
+      saveState();
+      renderWorkspace();
+    }
+
+    function renderMindmapSVG() {
+      const wrap = document.getElementById("mindmap-svg-wrap");
+      if (!wrap) return;
+      const centerText = (state.data.topic || state.data.revisedGoal || "我的自主學習").slice(0, 14);
+      const branches = state.data.branches;
+      const h = Math.max(240, branches.length * 56 + 40);
+      const cy = h / 2;
+      const svg = `
+        <svg id="mindmap-svg" viewBox="0 0 680 ${h}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:sans-serif;">
+          <rect width="680" height="${h}" fill="#ffffff"/>
+          ${branches.map((b, i) => {
+            const y = 38 + i * ((h - 76) / Math.max(1, branches.length - 1));
+            return `
+              <path d="M 190 ${cy} C 260 ${cy}, 260 ${y}, 320 ${y}" fill="none" stroke="#94a3b8" stroke-width="2"/>
+              <rect x="320" y="${y - 20}" width="336" height="40" rx="10" fill="#f0f4fa" stroke="#cbd5e1"/>
+              <text x="334" y="${y - 3}" font-size="13" font-weight="700" fill="#1e293b">${esc(b.title || "未命名分支")}</text>
+              <text x="334" y="${y + 13}" font-size="11" fill="#64748b">${esc((b.items || "點擊上方輸入分支重點").slice(0, 28))}</text>
+            `;
+          }).join("")}
+          <rect x="20" y="${cy - 28}" width="170" height="56" rx="28" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="105" y="${cy + 4}" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">${esc(centerText)}</text>
+        </svg>
+      `;
+      wrap.innerHTML = svg;
+    }
+
+    function downloadMindmapSVG() {
+      const svgEl = document.getElementById("mindmap-svg");
+      if (!svgEl) return;
+      const blob = new Blob([svgEl.outerHTML], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "自主學習心智圖.svg";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function updateSource(idx, key, val) {
+      state.data.sources[idx][key] = val;
+      saveState();
+    }
+
+    function addSource() {
+      state.data.sources.push({ title: "", url: "" });
+      saveState();
+      renderWorkspace();
+    }
+
+    function updatePhase(idx, key, val) {
+      state.data.timelinePhases[idx][key] = val;
+      saveState();
+    }
+
+    function addPhase() {
+      state.data.timelinePhases.push({ phase: `第 ${state.data.timelinePhases.length + 1} 階段`, time: "", task: "", outcome: "" });
+      saveState();
+      renderWorkspace();
+    }
+
+    function removePhase() {
+      if (state.data.timelinePhases.length <= 1) return;
+      state.data.timelinePhases.pop();
+      saveState();
+      renderWorkspace();
+    }
+
+    function updateWeek(idx, key, val) {
+      state.data.weeks18[idx][key] = val;
+      saveState();
+    }
+
+    function export18WeeksCSV() {
+      const rows = [["週次", "學習內容", "備註（方法、資源、策略）", "檢核指標"]];
+      state.data.weeks18.forEach(w => rows.push([w.week, w.content, w.note, w.check]));
+      const csv = "\uFEFF" + rows.map(r => r.map(c => `"${String(c || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "18週自主學習規劃表.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `自主學習進度_${state.meta.studentName || "未命名"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveState();
+          initUI();
+          showToast("已成功匯入進度！");
+        } catch {
+          showToast("檔案格式錯誤，無法匯入");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAll() {
+      if (!confirm("確定要清除所有填寫內容並重新開始嗎？")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      initUI();
+      showToast("已重設所有內容");
+    }
+
+    function printPortfolio() {
+      const d = state.data;
+      const m = state.meta;
+      document.getElementById("print-summary").innerHTML = `
+        <h1>AI 協作自主學習實作單</h1>
+        <p><strong>班級：</strong>${esc(m.className)}　<strong>姓名：</strong>${esc(m.studentName)}　<strong>日期：</strong>${esc(m.date)}</p>
+        <div class="print-block"><h3>01｜確認 SMART 目標</h3><p>主題：${esc(d.topic)}</p><p>SMART 目標：${esc(d.smartGoal)}</p></div>
+        <div class="print-block"><h3>02｜加入條件</h3><p>對象：${esc(d.targetAudience)}｜期限：${esc(d.deadline)}｜資源：${esc(d.resources)}｜作品：${esc(d.deliverable)}</p><p>修訂後目標：${esc(d.revisedGoal)}</p></div>
+        <div class="print-block"><h3>03｜找出學習起點</h3><p>我已經會：${esc(d.known)}</p><p>我還不會：${esc(d.unknown)}</p></div>
+        <div class="print-block"><h3>04｜心智圖分支</h3>${d.branches.map(b => `<p>• ${esc(b.title)}：${esc(b.items)}</p>`).join("")}</div>
+        <div class="print-block"><h3>05｜自己的規劃與想法</h3><p>起點：${esc(d.selfStart)} → 終點：${esc(d.selfEnd)}</p><p>個人想法：${esc(d.selfIdeas)}</p></div>
+        <div class="print-block"><h3>06｜資料來源與 Notebook 重點</h3>${d.sources.map((s, i) => `<p>來源 ${i + 1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}<p>重點整理：${esc(d.notebookNotes)}</p></div>
+        <div class="print-block"><h3>07｜完整時間軸</h3>${d.timelinePhases.map(p => `<p>${esc(p.phase)}（${esc(p.time)}）：${esc(p.task)}｜成果：${esc(p.outcome)}</p>`).join("")}</div>
+        <div class="print-block"><h3>08｜OGSM 檢視</h3><p>O：${esc(d.ogsmO)}</p><p>G：${esc(d.ogsmG)}</p><p>S：${esc(d.ogsmS)}</p><p>M：${esc(d.ogsmM)}</p><p>需要修正：${esc(d.ogsmFix)}</p></div>
+        <div class="print-block"><h3>09｜與 AI 對話並寫省思</h3><p>學到了：${esc(d.reflectLearned)}</p><p>困難：${esc(d.reflectDifficulty)}</p><p>下次會：${esc(d.reflectNext)}</p></div>
+        <div class="print-block"><h3>10｜EXIT TICKET 離堂小紙條</h3><p>① 今天學會：${esc(d.exitLearned)}</p><p>② 還不懂：${esc(d.exitConfused)}</p><p>③ 下一步：${esc(d.exitNext)}</p></div>
+      `;
+      window.print();
+    }
+
+    function initUI() {
+      document.getElementById("meta-class").value = state.meta.className || "";
+      document.getElementById("meta-name").value = state.meta.studentName || "";
+      document.getElementById("meta-date").value = state.meta.date || "";
+      document.getElementById("mode-guided").classList.toggle("active", state.mode === "guided");
+      document.getElementById("mode-free").classList.toggle("active", state.mode === "free");
+      updateProgressUI();
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    initUI();
+  </script>
+</body>
+</html>
