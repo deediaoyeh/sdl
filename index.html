@@ -787,6 +787,25 @@
       }
       .print-block h3 { margin: 0 0 6px; font-size: 12pt; }
       .print-block p { margin: 3px 0; white-space: pre-wrap; }
+      .print-block.print-weeks-block { page-break-inside: auto; }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-size: 9.5pt;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 4px 6px;
+        text-align: left;
+        vertical-align: top;
+        word-break: break-word;
+      }
+      .print-table th {
+        background: #f1f5f9;
+        font-weight: 700;
+      }
+      .print-table tr { page-break-inside: avoid; }
     }
   </style>
 </head>
@@ -1529,6 +1548,24 @@
         <div class="print-block"><h3>06｜資料來源與 Notebook 重點</h3>${d.sources.map((s, i) => `<p>來源 ${i + 1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}<p>重點整理：${esc(d.notebookNotes)}</p></div>
         <div class="print-block"><h3>07｜完整時間軸</h3>${d.timelinePhases.map(p => `<p>${esc(p.phase)}（${esc(p.time)}）：${esc(p.task)}｜成果：${esc(p.outcome)}</p>`).join("")}</div>
         <div class="print-block"><h3>08｜OGSM 檢視</h3><p>O：${esc(d.ogsmO)}</p><p>G：${esc(d.ogsmG)}</p><p>S：${esc(d.ogsmS)}</p><p>M：${esc(d.ogsmM)}</p><p>需要修正：${esc(d.ogsmFix)}</p></div>
+        <div class="print-block print-weeks-block">
+          <h3>08｜18 週自主學習規劃表</h3>
+          <table class="print-table">
+            <thead>
+              <tr><th style="width:68px;">週次</th><th>學習內容</th><th>備註（方法、資源、策略）</th><th>檢核指標</th></tr>
+            </thead>
+            <tbody>
+              ${(d.weeks18 && d.weeks18.length ? d.weeks18 : DEFAULT_18_WEEKS).map(w => `
+                <tr>
+                  <td><strong>${esc(w.week)}</strong></td>
+                  <td>${esc(w.content)}</td>
+                  <td>${esc(w.note)}</td>
+                  <td>${esc(w.check)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
         <div class="print-block"><h3>09｜與 AI 對話並寫省思</h3><p>學到了：${esc(d.reflectLearned)}</p><p>困難：${esc(d.reflectDifficulty)}</p><p>下次會：${esc(d.reflectNext)}</p></div>
         <div class="print-block"><h3>10｜EXIT TICKET 離堂小紙條</h3><p>① 今天學會：${esc(d.exitLearned)}</p><p>② 還不懂：${esc(d.exitConfused)}</p><p>③ 下一步：${esc(d.exitNext)}</p></div>
       `;
