@@ -808,7 +808,7 @@
       .print-table tr { page-break-inside: avoid; }
     }
   </style>
-</head>
+<style>.sdl-missing{outline:2px solid #dc2626!important;outline-offset:1px;scroll-margin:120px}.sdl-required{color:#b91c1c;font-size:.78rem}.sdl-guide{font-size:.85rem;color:#475569}.sdl-panel{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-top:18px}.sdl-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:45vh;overflow:auto}.sdl-dialog{width:min(680px,94vw);max-height:85vh;border:1px solid #cbd5e1;border-radius:14px;padding:18px}.sdl-dialog::backdrop{background:#0006}.sdl-dialog>button{margin:4px}</style></head>
 <body>
 
   <!-- Top Bar -->
@@ -1583,7 +1583,40 @@
       renderWorkspace();
     }
 
-    initUI();
+
+function installValidation(){
+ const fields={1:{topic:'自主學習主題',smartGoal:'SMART 目標'},2:{targetAudience:'對象',deadline:'期限',resources:'資源與限制',deliverable:'預期作品',revisedGoal:'修訂後目標'},3:{known:'已經會',unknown:'還不會'},5:{selfStart:'起點',selfIdeas:'自己的疑問與想法',selfEnd:'終點'},6:{notebookNotes:'資料整理重點'},8:{ogsmO:'總目標',ogsmG:'階段目標',ogsmS:'策略',ogsmM:'衡量'},9:{reflectLearned:'學到了',reflectDifficulty:'困難',reflectNext:'下次會'},10:{exitLearned:'今天學會',exitConfused:'還不懂',exitNext:'下一步'}};
+ const filled=v=>typeof v==='string'&&v.trim().length>0;
+ function requirements(id,d=state.data){
+ const a=[],add=(key,label,value,ok=filled(value))=>a.push({key,label,ok});
+ Object.entries(fields[id]||{}).forEach(([k,l])=>add(k,l,d[k]));
+ if(id===1) Object.keys(DEFAULT_STATE.data.smartChecks).forEach(k=>add('smart:'+k,'SMART '+k,d.smartChecks[k],d.smartChecks[k]===true));
+ if(id===4){add('branches','分支數量 4～6 個',null,d.branches.length>=4&&d.branches.length<=6);d.branches.forEach((b,i)=>{add('branch:'+i+':title','分支 '+(i+1)+' 名稱',b.title);add('branch:'+i+':items','分支 '+(i+1)+' 重點',b.items);});}
+ if(id===6){const seen=new Set();d.sources.forEach((s,i)=>{if(filled(s.title)||filled(s.url)||i<2){const n=(s.title||'').trim().toLowerCase();add('source:'+i+':title','來源 '+(i+1)+' 名稱（不可重複）',s.title,!!n&&!seen.has(n));if(n)seen.add(n);}});if(d.sources.length<2)add('sources','至少兩份來源',null,false);}
+ if(id===7){add('phases','至少兩個階段',null,d.timelinePhases.length>=2);d.timelinePhases.forEach((p,i)=>Object.entries({phase:'階段名稱',time:'時間區間',task:'任務',outcome:'成果'}).forEach(([k,l])=>add('phase:'+i+':'+k,'階段 '+(i+1)+' '+l,p[k])));}
+ if(id===8){add('weeks','完整 18 週',null,d.weeks18.length===18);d.weeks18.forEach((w,i)=>{add('week:'+i+':content','第 '+(i+1)+' 週學習內容',w.content);add('week:'+i+':check','第 '+(i+1)+' 週檢核指標',w.check);});}
+ return a;
+ }
+ const missing=id=>requirements(id).filter(x=>!x.ok);
+ const oldRender=renderWorkspace,oldProgress=updateProgressUI,oldPrint=printPortfolio,oldCSV=export18WeeksCSV;
+ const selectors={branches:'#branches-list',sources:'button[onclick="addSource()"]',phases:'button[onclick="addPhase()"]',weeks:'.data-table'};
+ function control(key){const [kind,i,k]=key.split(':');if(selectors[key])return document.querySelector('#workspace '+selectors[key]);const fn={branch:'updateBranch',source:'updateSource',phase:'updatePhase',week:'updateWeek'}[kind];return Array.from(document.querySelectorAll('#workspace input,#workspace textarea')).find(el=>{const h=el.getAttribute('oninput')||el.getAttribute('onchange')||'';return fn?h.startsWith(fn+'('+i+", '"+k+"'"):kind==='smart'?h.startsWith("toggleSmartCheck('"+i+"'"):key==='topic'?h.startsWith('updateTopicLive('):h.includes("('"+key+"',");});}
+ function locate(id,key){state.currentStep=id;saveState();renderSidebar();renderWorkspace();const el=control(key)||document.getElementById('workspace');el.scrollIntoView({behavior:'smooth',block:'center'});el.focus?.({preventScroll:true});}
+ function refresh(){const id=state.currentStep,req=requirements(id);for(const r of req){const el=control(r.key);if(!el)continue;el.setAttribute('aria-required','true');el.setAttribute('aria-invalid',String(!r.ok));el.classList.toggle('sdl-missing',!r.ok);el.title='必填：'+r.label;const label=el.closest('.field')?.querySelector('label');if(label&&!label.querySelector('.sdl-required')){const mark=document.createElement('span');mark.className='sdl-required';mark.textContent='（必填）';label.append(mark);}}
+ const box=document.getElementById('sdl-checks');if(!box)return;box.replaceChildren();const bad=req.filter(r=>!r.ok),title=document.createElement('strong');title.textContent=bad.length?'尚缺 '+bad.length+' 項必填內容':'必填內容齊全，可自行確認完成';box.append(title);if(bad.length){const list=document.createElement('div');list.className='sdl-links';bad.forEach(r=>{const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent=r.label;b.onclick=()=>{const el=control(r.key);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus();}};list.append(b);});box.append(list);}const btn=document.querySelector('.complete-toggle');if(btn){btn.classList.toggle('checked',!!state.completed[id]);btn.textContent=state.completed[id]?'☑ 已完成本步驟':'☐ 標記為完成';}}
+ updateProgressUI=function(){let changed=false;for(const s of STEPS_META)if(state.completed[s.id]&&missing(s.id).length){state.completed[s.id]=false;changed=true;}oldProgress();if(changed){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}renderSidebar();}refresh();};
+ renderWorkspace=function(){oldRender();const panel=document.createElement('div');panel.id='sdl-checks';panel.className='sdl-panel';panel.setAttribute('aria-live','polite');document.querySelector('.step-footer').before(panel);const guide=document.createElement('p');guide.className='sdl-guide';guide.textContent='紅框為尚未完成的必填欄位。資料來源網址、OGSM 修正說明、每週備註及個人資料為選填。';document.querySelector('.step-header').after(guide);refresh();};
+ toggleComplete=function(id){if(!state.completed[id]&&missing(id).length){showToast('請先補齊必填欄位');locate(id,missing(id)[0].key);return;}state.completed[id]=!state.completed[id];saveState();renderSidebar();renderWorkspace();};
+ const oldUnlock=isStepUnlocked;isStepUnlocked=id=>id===10||oldUnlock(id);
+ function exportIssues(ids){return ids.flatMap(id=>{const m=missing(id);return m.length?m.map(r=>({id,...r})):(!state.completed[id]?[{id,key:'',label:'尚未自行確認完成'}]:[]);});}
+ function review(issues,proceed){if(!issues.length){proceed(false);return;}const dialog=document.createElement('dialog');dialog.className='sdl-dialog';const h=document.createElement('h2');h.textContent='匯出前檢查';dialog.append(h);const p=document.createElement('p');p.textContent='仍有缺漏或尚未確認的步驟。可以返回補填，或繼續匯出草稿。';dialog.append(p);const list=document.createElement('div');list.className='sdl-links';issues.forEach(r=>{const b=document.createElement('button');b.className='btn';b.textContent='步驟 '+r.id+'：'+r.label;b.onclick=()=>{dialog.close();locate(r.id,r.key);};list.append(b);});dialog.append(list);const cancel=document.createElement('button');cancel.className='btn';cancel.textContent='返回';cancel.onclick=()=>dialog.close();const draft=document.createElement('button');draft.className='btn btn-primary';draft.textContent='仍然匯出草稿';draft.onclick=()=>{dialog.close();proceed(true);};dialog.append(cancel,draft);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();}
+ printPortfolio=function(){review(exportIssues(STEPS_META.map(s=>s.id)),draft=>{const p=window.print;try{window.print=function(){if(draft){const mark=document.createElement('p');mark.textContent='草稿｜尚有缺漏或未確認步驟';mark.style.fontWeight='bold';document.getElementById('print-summary').prepend(mark);}p.call(window);};oldPrint();}finally{window.print=p;}});};
+ export18WeeksCSV=function(){review(exportIssues([8]),()=>oldCSV());};
+ window.sdlValidationTest=function(){const d=structuredClone(DEFAULT_STATE.data);const count=()=>STEPS_META.filter(s=>requirements(s.id,d).every(r=>r.ok)).length;const blank=count();d.topic='虛構校園植物觀察';d.smartGoal='18週完成10種植物圖鑑';Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);const partial=count();for(const group of Object.values(fields))for(const k of Object.keys(group))if(!filled(d[k]))d[k]='虛構測試資料：'+k;d.branches.forEach(b=>b.items='觀察與記錄');d.sources.forEach((s,i)=>s.title='虛構資料 '+(i+1));d.timelinePhases.forEach(p=>{p.task='觀察';p.outcome='記錄表';});d.weeks18.forEach(w=>{w.content='觀察';w.check='完成記錄';});const complete=count();d.weeks18[17].check=' ';return {blank,partial,complete,afterDeletion:count(),pass:blank===0&&partial===1&&complete===10&&count()===9};};
+ initUI();
+}
+installValidation();
+
   </script>
 </body>
 </html>
