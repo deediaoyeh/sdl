@@ -1176,7 +1176,7 @@
         `;
       } else if (step.id === 3) {
         const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
-        const prompt = `我目前的學習目標是「${g}」。請一次問我一個問題，最多五題，辨識我已經會與還不會的部分，等我回答後再繼續。`;
+        const prompt = `我目前的目標是「${g}」。請一次問我一題，最多五題，辨識我已經會與還不會的部分來確認我的起點，等我回答後再繼續`;
         body = `
           ${promptCardHTML("步驟 03 提示語（一次一題，最多 5 題）", "p-step3", prompt)}
           <div class="grid-2">
