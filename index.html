@@ -1332,6 +1332,14 @@
         const prompt = `請根據我的學習目標「${g}」與執行過程，一次問我一個省思問題（共三題），幫助我整理學到的內容、遇到的困難與下次改進方向。`;
         body = `
           ${promptCardHTML("步驟 09 三題省思對話提示語（可使用老師提供的對話工具）", "p-step9", prompt)}
+          <div class="example-drawer">
+            <div class="example-drawer-title">💡 省思參考資源（選用）</div>
+            <p style="font-size:.88rem;margin:0 0 8px;">如果不知道如何深入省思，可以參考教師提供的「好好寫自主學習心得」提示詞，從認知、技能、情意三個面向與 AI 對話。</p>
+            <div class="chip-row">
+              <a class="chip" style="text-decoration:none;display:inline-block" href="https://docs.google.com/document/d/1gMtNBqQi_M_zwMeCMkBYKBNHg-0L2-q4aX9pphZ9HJQ/edit?tab=t.0#heading=h.jx8orezctyan" target="_blank" rel="noopener noreferrer">自主學習共備-Gem｜省思參考提示詞 ↗</a>
+            </div>
+            <p style="font-size:.84rem;margin:8px 0 0;color:var(--accent);">開啟文件後，找到「好好寫自主學習心得」段落並複製提示詞使用。若遇到困難，也可參考「在自主學習中跟學生一起檢視問題」。對話後請用自己的話填寫下方三項省思，不要直接複製 AI 產出的心得。第 10 步離堂小紙條仍須獨立完成。</p>
+          </div>
           <div class="field"><label>我學到了</label><textarea rows="3" oninput="updateData('reflectLearned', this.value)">${esc(d.reflectLearned)}</textarea></div>
           <div class="field"><label>我遇到的困難</label><textarea rows="3" oninput="updateData('reflectDifficulty', this.value)">${esc(d.reflectDifficulty)}</textarea></div>
           <div class="field"><label>下次我會</label><textarea rows="3" oninput="updateData('reflectNext', this.value)">${esc(d.reflectNext)}</textarea></div>
