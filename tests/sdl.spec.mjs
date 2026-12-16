@@ -33,7 +33,7 @@ test('draft export and gated Exit Ticket',async({page})=>{
  }
  await page.evaluate(()=>{
   const d=state.data;
-  for(const k of ['topic','smartGoal','targetAudience','deadline','resources','deliverable','revisedGoal','known','unknown','selfStart','selfIdeas','selfEnd','notebookNotes','ogsmO','ogsmG','ogsmS','ogsmM','reflectLearned','reflectDifficulty','reflectNext'])d[k]='虛構學生測試資料';
+  for(const k of ['topic','smartGoal','targetAudience','weeklyTime','deadline','resources','deliverable','revisedGoal','known','unknown','selfStart','selfIdeas','selfEnd','pathComparison','researchQuestion','notebookNotes','ogsmO','ogsmG','ogsmS','ogsmM','ogsmFix','reflectLearned','reflectDifficulty','reflectNext'])d[k]='虛構學生測試資料';
   Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);
   d.branches.forEach(b=>b.items='觀察重點');
   d.sources.forEach((s,i)=>s.title='來源 '+i);
