@@ -809,6 +809,10 @@
     }
   </style>
 <style>.sdl-missing{outline:2px solid #dc2626!important;outline-offset:1px;scroll-margin:120px}.sdl-required{color:#b91c1c;font-size:.78rem}.sdl-guide{font-size:.85rem;color:#475569}.sdl-panel{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-top:18px}.sdl-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:45vh;overflow:auto}.sdl-dialog{width:min(680px,94vw);max-height:85vh;border:1px solid #cbd5e1;border-radius:14px;padding:18px}.sdl-dialog::backdrop{background:#0006}.sdl-dialog>button{margin:4px}</style><style>
+.step6-reading { line-height:1.75; margin-top:8px; }
+.step6-reading ol { padding-left:1.5em; margin:0 0 16px; }
+.step6-reading li { margin-bottom:.5em; }
+.step6-reading p { margin:0 0 18px; }
 /* Path image entry: a single touch-friendly file input, preview, and print image. */
 .path-upload input[type=file] { display:block; width:100%; min-width:0; max-width:100%; padding:8px; min-height:48px; border:1px solid var(--border); border-radius:10px; background:#fff; font:inherit; color:var(--text); }
 .path-upload input[type=file]::file-selector-button { min-height:36px; border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin-right:8px; background:var(--surface-soft); color:var(--text); font:inherit; cursor:pointer; }
@@ -1032,13 +1036,13 @@
     "id": 6,
     "stage": "階段三｜規劃路徑",
     "title": "06｜練習使用 Gemini Notebook",
-    "desc": "從第 5 步路徑圖中選一個仍不懂的詞，寫成你想弄懂的問題。"
+    "desc": "從第 5 步圈出的詞中選一個，寫成你想弄懂的問題。"
   },
   {
     "id": 7,
     "stage": "階段三｜規劃路徑",
     "title": "07｜繪製完整時間軸",
-    "desc": "整合第 5 步採用的建議和第 6 步查證後的內容，繪製完整時間軸，並上傳一張圖片。"
+    "desc": "整合第 5 步採用的建議（如有進行第 6 步查證，可一併參考），繪製完整時間軸，並上傳一張圖片。"
   },
   {
     "id": 8,
@@ -1347,32 +1351,14 @@
           </div>
         `;
       } else if (step.id === 6) {
-        const goal = d.revisedGoal.trim() || d.smartGoal.trim() || d.topic.trim() || "OOOO";
-        const prompt = `請根據匯入的資料回答「${d.researchQuestion.trim() || "OOOO"}」，整理三個重點並標明來源。若說法不同，請指出差異。`;
-        const validCount = new Set(d.sources.map(s => s.title.trim().toLowerCase()).filter(Boolean)).size;
         body = `
-          <div class="field"><label>我想弄懂的問題</label><textarea rows="2" placeholder="從第 5 步仍不懂的詞，寫成一個想查證的問題" oninput="updateData('researchQuestion', this.value);document.getElementById('p-step6').innerText='請根據匯入的資料回答「'+(this.value.trim()||'OOOO')+'」，整理三個重點並標明來源。若說法不同，請指出差異。'">${esc(d.researchQuestion)}</textarea></div>
-          <div class="example-drawer">
-            <div class="example-drawer-title">搜尋參考資料</div>
-            <p>搜尋時可以把學習目標「${esc(goal)}」當作關鍵字，也可以用其他關鍵字，找至少兩份資料，看看內容是否符合你的問題。</p>
-            <a class="chip" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">開啟 Gemini Notebook（NotebookLM） ↗</a>
-          </div>
-          ${promptCardHTML("步驟 06 尋找參考資料提示語", "p-step6-sources", "根據我的草圖，整理出相關的參考資料。")}
-          <div class="field">
-            <label>已登錄資料來源（至少 2 份｜目前有效：<span id="source-count">${validCount}</span> 份）</label>
-            ${d.sources.map((s, idx) => `
-              <div class="grid-2" style="margin-bottom:8px;">
-                <input type="text" value="${esc(s.title)}" placeholder="資料來源 ${idx + 1} 名稱" oninput="updateSource(${idx}, 'title', this.value)" />
-                <input type="url" value="${esc(s.url)}" placeholder="網址（選填，建議附上以便回頭查閱原網頁）" oninput="updateSource(${idx}, 'url', this.value)" />
-              </div>
-            `).join("")}
-            <button class="btn btn-sm" onclick="addSource()">＋ 新增資料來源</button>
-          </div>
-          <p class="step-desc">把資料和你最後決定的時間軸圖加入筆記本，提出問題。點開回答中的引用，回到原文核對。</p>
-          ${promptCardHTML("步驟 06 NotebookLM 提示語（查證引用）", "p-step6", prompt)}
-          <div class="field">
-            <label>我查到的資料（重點、引用原文及查證結果）</label>
-            <textarea rows="5" placeholder="用自己的話整理查到的重點，註明引用來源及核對結果..." oninput="updateData('notebookNotes', this.value)">${esc(d.notebookNotes)}</textarea>
+          <div class="step6-reading">
+            <ol>
+              <li>搜尋的時候可以搜尋目標當作關鍵字</li>
+              <li>也可以用其它關鍵字找至少兩份資料，看看內容是否符合你的問題。</li>
+              <li>把資料和你最後決定的時間軸圖加入筆記本，提出問題。點開回答中的引用，回到原文核對。</li>
+            </ol>
+            <p>提示語：<strong>根據我的草圖，整理出相關的參考資料</strong>。</p>
           </div>
         `;
       } else if (step.id === 7) {
@@ -1454,9 +1440,9 @@
         ${body}
         <div class="step-footer">
           <button class="btn" onclick="goToStep(${Math.max(1, step.id - 1)})" ${step.id === 1 ? "disabled" : ""}>← 上一步</button>
-          <button class="complete-toggle ${isDone ? "checked" : ""}" onclick="toggleComplete(${step.id})">
+          ${step.id === 6 ? '<span class="complete-toggle checked" role="status">☑ 免填寫，自動完成</span>' : `<button class="complete-toggle ${isDone ? "checked" : ""}" onclick="toggleComplete(${step.id})">
             ${isDone ? "☑ 已完成本步驟" : "☐ 標記為完成"}
-          </button>
+          </button>`}
           <button class="btn btn-primary" onclick="goToStep(${Math.min(10, step.id + 1)})" ${step.id === 10 ? "disabled" : ""}>下一步 →</button>
         </div>
       `;
@@ -1709,6 +1695,13 @@
       showToast("已重設所有內容");
     }
 
+    function legacyNotebookPrintHTML(d) {
+      const sources = Array.isArray(d.sources) ? d.sources.filter(s => s && [s.title,s.url].some(v=>typeof v==="string"&&v.trim())) : [];
+      const notes = [d.researchQuestion,d.notebookNotes].some(v=>typeof v==="string"&&v.trim());
+      if (!sources.length && !notes) return "";
+      return `<p><strong>舊版填寫紀錄：</strong></p>${sources.map((s,i)=>`<p>來源 ${i+1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}${d.researchQuestion ? `<p>問題：${esc(d.researchQuestion)}</p>`:""}${d.notebookNotes ? `<p>重點整理：${esc(d.notebookNotes)}</p>`:""}`;
+    }
+
     function printPortfolio(draft = false) {
       const d = state.data;
       const m = state.meta;
@@ -1725,7 +1718,7 @@
           ${validPathImage(d.pathImage) ? `<img class="print-path-image" src="${esc(d.pathImage.dataUrl)}" alt="學習路徑圖" /><p>${esc(d.pathImage.name || "路徑圖")}</p>` : '<p>尚未上傳路徑圖</p>'}
           ${legacyPathHTML(d, true)}
         </div>
-        <div class="print-block"><h3>06｜練習使用 Gemini Notebook</h3>${d.sources.map((s, i) => `<p>來源 ${i + 1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}<p>問題：${esc(d.researchQuestion)}</p><p>重點整理：${esc(d.notebookNotes)}</p></div>
+        <div class="print-block"><h3>06｜練習使用 Gemini Notebook</h3><p>閱讀指引｜本步驟免填寫。</p>${legacyNotebookPrintHTML(d)}</div>
         <div class="print-block"><h3>07｜繪製完整時間軸</h3>
           ${validPathImage(d.timelineImage) ? `<img class="print-path-image" src="${esc(d.timelineImage.dataUrl)}" alt="完整時間軸圖" /><p>${esc(d.timelineImage.name || "完整時間軸圖")}</p>` : '<p>尚未上傳完整時間軸圖</p>'}
           ${legacyTimelineHTML(d, true)}
@@ -1778,14 +1771,13 @@ ${esc(d.exitNext)}</p></div>
 
 
 function installValidation(){
- const fields={1:{topic:'自主學習主題',smartGoal:'SMART 目標'},2:{targetAudience:'學習者身分',weeklyTime:'每週可用時間',deadline:'期限',resources:'資源與限制',deliverable:'預期作品',revisedGoal:'修訂後目標'},3:{known:'已經會',unknown:'還不會'},4:{selfStart:'起點',selfIdeas:'自己的疑問與想法',selfEnd:'終點'},6:{researchQuestion:'我想弄懂的問題',notebookNotes:'資料整理重點'},8:{ogsmO:'總目標',ogsmG:'階段目標',ogsmS:'策略',ogsmM:'衡量',ogsmFix:'修正方式與理由'},9:{reflectLearned:'學到了',reflectDifficulty:'困難',reflectNext:'下次會'},10:{exitLearned:'今天學會',exitConfused:'還不懂',exitNext:'下一步'}};
+ const fields={1:{topic:'自主學習主題',smartGoal:'SMART 目標'},2:{targetAudience:'學習者身分',weeklyTime:'每週可用時間',deadline:'期限',resources:'資源與限制',deliverable:'預期作品',revisedGoal:'修訂後目標'},3:{known:'已經會',unknown:'還不會'},4:{selfStart:'起點',selfIdeas:'自己的疑問與想法',selfEnd:'終點'},8:{ogsmO:'總目標',ogsmG:'階段目標',ogsmS:'策略',ogsmM:'衡量',ogsmFix:'修正方式與理由'},9:{reflectLearned:'學到了',reflectDifficulty:'困難',reflectNext:'下次會'},10:{exitLearned:'今天學會',exitConfused:'還不懂',exitNext:'下一步'}};
  const filled=v=>typeof v==='string'&&v.trim().length>0;
  function requirements(id,d=state.data){
  const a=[],add=(key,label,value,ok=filled(value))=>a.push({key,label,ok});
  Object.entries(fields[id]||{}).forEach(([k,l])=>add(k,l,d[k]));
  if(id===1) Object.keys(DEFAULT_STATE.data.smartChecks).forEach(k=>add('smart:'+k,'SMART '+k,d.smartChecks[k],d.smartChecks[k]===true));
  if(id===5) add('pathImage','一張路徑圖（XMind 或手繪時間軸）',null,validPathImage(d.pathImage));
- if(id===6){const seen=new Set();d.sources.forEach((s,i)=>{if(filled(s.title)||filled(s.url)||i<2){const n=(s.title||'').trim().toLowerCase();add('source:'+i+':title','來源 '+(i+1)+' 名稱（不可重複）',s.title,!!n&&!seen.has(n));if(n)seen.add(n);}});if(d.sources.length<2)add('sources','至少兩份來源',null,false);}
  if(id===7) add('timelineImage','一張完整時間軸圖',null,validPathImage(d.timelineImage));
  if(id===8){add('weeks','完整 18 週',null,d.weeks18.length===18);d.weeks18.forEach((w,i)=>{add('week:'+i+':content','第 '+(i+1)+' 週學習內容',w.content);add('week:'+i+':check','第 '+(i+1)+' 週檢核指標',w.check);});}
  return a;
@@ -1797,19 +1789,19 @@ function installValidation(){
  function locate(id,key){if(id===10&&!exitReady()){id=STEPS_META.find(s=>s.id<10&&(!state.completed[s.id]||missing(s.id).length)).id;key=missing(id)[0]?.key||'';showToast('請先完成前九個步驟，才能書寫離堂小紙條');}state.currentStep=id;saveState();renderSidebar();renderWorkspace();const el=control(key)||document.getElementById('workspace');el.scrollIntoView({behavior:'smooth',block:'center'});el.focus?.({preventScroll:true});}
  function refresh(){const id=state.currentStep,req=requirements(id);for(const r of req){const el=control(r.key);if(!el)continue;el.setAttribute('aria-required','true');el.setAttribute('aria-invalid',String(!r.ok));el.classList.toggle('sdl-missing',!r.ok);el.title='必填：'+r.label;const label=el.closest('.field')?.querySelector('label');if(label&&!label.querySelector('.sdl-required')){const mark=document.createElement('span');mark.className='sdl-required';mark.textContent='（必填）';label.append(mark);}}
  const box=document.getElementById('sdl-checks');if(!box)return;box.replaceChildren();const bad=req.filter(r=>!r.ok),title=document.createElement('strong');title.textContent=bad.length?'尚缺 '+bad.length+' 項必填內容':'必填內容齊全，可自行確認完成';box.append(title);if(bad.length){const list=document.createElement('div');list.className='sdl-links';bad.forEach(r=>{const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent=r.label;b.onclick=()=>{const el=control(r.key);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus();}};list.append(b);});box.append(list);}const btn=document.querySelector('.complete-toggle');if(btn){btn.classList.toggle('checked',!!state.completed[id]);btn.textContent=state.completed[id]?'☑ 已完成本步驟':'☐ 標記為完成';}}
- updateProgressUI=function(){let changed=false;for(const s of STEPS_META)if(state.completed[s.id]&&missing(s.id).length){state.completed[s.id]=false;changed=true;}if(!exitReady()){if(state.completed[10]){state.completed[10]=false;changed=true;}if(state.currentStep===10){state.currentStep=STEPS_META.find(s=>s.id<10&&(!state.completed[s.id]||missing(s.id).length)).id;changed=true;renderWorkspace();}}oldProgress();if(changed){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}renderSidebar();}refresh();};
- renderWorkspace=function(){if(state.currentStep===10&&!exitReady()){state.currentStep=STEPS_META.find(s=>s.id<10&&(!state.completed[s.id]||missing(s.id).length)).id;}oldRender();const panel=document.createElement('div');panel.id='sdl-checks';panel.className='sdl-panel';panel.setAttribute('aria-live','polite');document.querySelector('.step-footer').before(panel);if(state.currentStep!==5){const guide=document.createElement('p');guide.className='sdl-guide';guide.textContent='紅框為尚未完成的必填欄位。資料來源網址、每週備註及個人資料為選填。';document.querySelector('.step-header').after(guide);if(state.currentStep===9&&!exitReady()){const p=document.createElement('p');p.className='sdl-guide';p.textContent='前九步全部完成並確認後，才能書寫第 10 步離堂小紙條。';guide.after(p);}}refresh();};
- toggleComplete=function(id){if(id===10&&!exitReady()){showToast('請先完成前九個步驟');return;}if(!state.completed[id]&&missing(id).length){showToast('請先補齊必填欄位');locate(id,missing(id)[0].key);return;}state.completed[id]=!state.completed[id];saveState();renderSidebar();renderWorkspace();};
+ updateProgressUI=function(){let changed=false;if(!state.completed[6]&&(state.currentStep===6||STEPS_META.filter(s=>s.id<10&&s.id!==6).every(s=>state.completed[s.id]===true&&!missing(s.id).length))){state.completed[6]=true;changed=true;}for(const s of STEPS_META)if(state.completed[s.id]&&missing(s.id).length){state.completed[s.id]=false;changed=true;}if(!exitReady()){if(state.completed[10]){state.completed[10]=false;changed=true;}if(state.currentStep===10){state.currentStep=STEPS_META.find(s=>s.id<10&&(!state.completed[s.id]||missing(s.id).length)).id;changed=true;renderWorkspace();}}oldProgress();if(changed){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}renderSidebar();}refresh();};
+ renderWorkspace=function(){if(state.currentStep===10&&!exitReady()){state.currentStep=STEPS_META.find(s=>s.id<10&&(!state.completed[s.id]||missing(s.id).length)).id;}oldRender();if(state.currentStep===6)return;const panel=document.createElement('div');panel.id='sdl-checks';panel.className='sdl-panel';panel.setAttribute('aria-live','polite');document.querySelector('.step-footer').before(panel);if(state.currentStep!==5){const guide=document.createElement('p');guide.className='sdl-guide';guide.textContent='紅框為尚未完成的必填欄位。資料來源網址、每週備註及個人資料為選填。';document.querySelector('.step-header').after(guide);if(state.currentStep===9&&!exitReady()){const p=document.createElement('p');p.className='sdl-guide';p.textContent='前九步全部完成並確認後，才能書寫第 10 步離堂小紙條。';guide.after(p);}}refresh();};
+ toggleComplete=function(id){if(id===6){if(!state.completed[6]){state.completed[6]=true;saveState();renderSidebar();renderWorkspace();}return;}if(id===10&&!exitReady()){showToast('請先完成前九個步驟');return;}if(!state.completed[id]&&missing(id).length){showToast('請先補齊必填欄位');locate(id,missing(id)[0].key);return;}state.completed[id]=!state.completed[id];saveState();renderSidebar();renderWorkspace();};
  const oldUnlock=isStepUnlocked;
  const exitReady=()=>STEPS_META.filter(s=>s.id<10).every(s=>state.completed[s.id]===true&&!missing(s.id).length);
  isStepUnlocked=id=>id===10?exitReady():oldUnlock(id);
  const oldGo=goToStep;goToStep=function(id){if(id===10&&!exitReady()){showToast('請先完成前九個步驟，才能書寫離堂小紙條');return;}oldGo(id);};
  const oldUpdate=updateData;updateData=function(key,val){if(key.startsWith('exit')&&!exitReady())return;oldUpdate(key,val);};
- function exportIssues(ids){return ids.flatMap(id=>{const m=missing(id);return m.length?m.map(r=>({id,...r})):(!state.completed[id]?[{id,key:'',label:'尚未自行確認完成'}]:[]);});}
+ function exportIssues(ids){return ids.filter(id=>id!==6).flatMap(id=>{const m=missing(id);return m.length?m.map(r=>({id,...r})):(!state.completed[id]?[{id,key:'',label:'尚未自行確認完成'}]:[]);});}
  function review(issues,proceed){if(!issues.length){proceed(false);return;}const dialog=document.createElement('dialog');dialog.className='sdl-dialog';const h=document.createElement('h2');h.textContent='匯出前檢查';dialog.append(h);const p=document.createElement('p');p.textContent='仍有缺漏或尚未確認的步驟。可以返回補填，或繼續匯出草稿。';dialog.append(p);const list=document.createElement('div');list.className='sdl-links';issues.forEach(r=>{const b=document.createElement('button');b.className='btn';b.textContent='步驟 '+r.id+'：'+r.label;b.onclick=()=>{dialog.close();locate(r.id,r.key);};list.append(b);});dialog.append(list);const cancel=document.createElement('button');cancel.className='btn';cancel.textContent='返回';cancel.onclick=()=>dialog.close();const draft=document.createElement('button');draft.className='btn btn-primary';draft.textContent='仍然匯出草稿';draft.onclick=()=>{dialog.close();proceed(true);};dialog.append(cancel,draft);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();}
  printPortfolio=function(){review(exportIssues(STEPS_META.map(s=>s.id)),draft=>oldPrint(draft));};
  export18WeeksCSV=function(){review(exportIssues([8]),()=>oldCSV());};
- window.sdlValidationTest=function(){const d=structuredClone(DEFAULT_STATE.data);const count=()=>STEPS_META.filter(s=>requirements(s.id,d).every(r=>r.ok)).length;const blank=count();d.topic='虛構校園植物觀察';d.smartGoal='18週完成10種植物圖鑑';Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);const partial=count();for(const group of Object.values(fields))for(const k of Object.keys(group))if(!filled(d[k]))d[k]='虛構測試資料：'+k;d.pathImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構測試.jpg'};d.sources.forEach((s,i)=>s.title='虛構資料 '+(i+1));d.timelineImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構時間軸.jpg'};d.weeks18.forEach(w=>{w.content='觀察';w.check='完成記錄';});const complete=count();d.weeks18[17].check=' ';return {blank,partial,complete,afterDeletion:count(),pass:blank===0&&partial===1&&complete===10&&count()===9};};
+ window.sdlValidationTest=function(){const d=structuredClone(DEFAULT_STATE.data);let passedSix=false;const count=()=>STEPS_META.filter(s=>s.id!==6&&requirements(s.id,d).every(r=>r.ok)).length+(passedSix?1:0);const blank=count();d.topic='虛構校園植物觀察';d.smartGoal='18週完成10種植物圖鑑';Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);const partial=count();for(const group of Object.values(fields))for(const k of Object.keys(group))if(!filled(d[k]))d[k]='虛構測試資料：'+k;d.pathImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構測試.jpg'};d.sources.forEach((s,i)=>s.title='虛構資料 '+(i+1));d.timelineImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構時間軸.jpg'};d.weeks18.forEach(w=>{w.content='觀察';w.check='完成記錄';});passedSix=true;const complete=count();d.weeks18[17].check=' ';return {blank,partial,complete,afterDeletion:count(),pass:blank===0&&partial===1&&complete===10&&count()===9};};
  initUI();
 }
 installValidation();

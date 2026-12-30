@@ -40,9 +40,10 @@ test('draft export and gated Exit Ticket',async({page})=>{
   d.sources.forEach((s,i)=>s.title='來源 '+i);
   d.timelineImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構時間軸.jpg'};
   d.weeks18.forEach(w=>{w.content='觀察';w.check='記錄';});
-  for(let i=1;i<=9;i++)state.completed[i]=true;
+  for(let i=1;i<=9;i++)state.completed[i]=i!==6;
   saveState();initUI();
  });
+ expect(await page.evaluate(()=>state.completed[6])).toBe(true);
  if(await page.locator('.mobile-nav-toggle').isVisible()&&!(await page.locator('.nav-item[onclick*="goToStep(10)"]').isVisible())) await page.locator('.mobile-nav-toggle').click();
  await page.locator('.nav-item[onclick*="goToStep(10)"]').click();
  await expect(page.locator('.step-title')).toContainText('EXIT TICKET');
@@ -115,16 +116,13 @@ test('worksheet prompts and resource links match updated material',async({page})
  await expect(page.locator('#path-image-input')).toHaveCount(1);
  await expect(page.locator('#workspace')).not.toContainText('保留自己的想法，可用另一種顏色');
  await page.evaluate(()=>goToStep(6));
- await expect(page.locator('#p-step6-sources')).toHaveText('根據我的草圖，整理出相關的參考資料。');
- await page.locator('textarea[oninput*="researchQuestion"]').fill('植物如何分類？');
- await expect(page.locator('#p-step6')).toContainText('植物如何分類？');
- await page.locator('input[oninput^="updateSource(0,"]').first().fill('資料甲');
- await page.locator('input[oninput^="updateSource(1,"]').first().fill('資料甲');
- await expect(page.locator('#source-count')).toHaveText('1');
- await page.locator('input[oninput^="updateSource(1,"]').first().fill('資料乙');
- await expect(page.locator('#source-count')).toHaveText('2');
+ await expect(page.locator('.step-desc').first()).toHaveText('從第 5 步圈出的詞中選一個，寫成你想弄懂的問題。');
+ await expect(page.locator('.step6-reading ol li')).toHaveCount(3);
+ await expect(page.locator('.step6-reading strong')).toHaveText('根據我的草圖，整理出相關的參考資料');
+ await expect(page.locator('#workspace input, #workspace textarea, #workspace .prompt-box, #workspace .sdl-guide, #sdl-checks')).toHaveCount(0);
+ await expect(page.locator('.complete-toggle')).toHaveText('☑ 免填寫，自動完成');
  await page.reload();
- await expect(page.locator('#source-count')).toHaveText('2');
+ await expect(page.locator('.complete-toggle')).toHaveText('☑ 免填寫，自動完成');
  await page.evaluate(()=>goToStep(7));
  await expect(page.locator('#timeline-image-input')).toHaveCount(1);
  await expect(page.locator('#workspace .data-table')).toHaveCount(0);
@@ -373,10 +371,10 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  await expect(page.locator('#path-image-preview')).toBeVisible();
  await expect(page.locator('#sdl-checks')).toContainText('必填內容齊全');
  await complete(5);await next(6);
- await fill({researchQuestion:'植物如何分類？',notebookNotes:'測試資料：以葉片與花辨識，已核對來源。'});
- await page.locator('input[oninput^="updateSource(0,"]').first().fill('虛構參考來源甲');
- await page.locator('input[oninput^="updateSource(1,"]').first().fill('虛構參考來源乙');
- await complete(6);await next(7);
+ await expect(page.locator('#progress-text')).toHaveText('已完成 6 / 10');
+ await expect(page.locator('.complete-toggle')).toHaveText('☑ 免填寫，自動完成');
+ await expect(page.locator('#workspace input,#workspace textarea,#sdl-checks')).toHaveCount(0);
+ await next(7);
  await complete(6);await expect(page.locator('#timeline-image-input')).toBeFocused();
  await page.locator('#timeline-image-input').setInputFiles({name:'無效.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad')});
  await expect(page.locator('#timeline-image-status')).toContainText('無法讀取圖片');
@@ -412,6 +410,8 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  const summary=page.locator('#print-summary');
  await expect(summary).not.toContainText('草稿');
  await expect(summary.locator('tbody tr')).toHaveCount(18);
+ await expect(summary).toContainText('閱讀指引｜本步驟免填寫。');
+ await expect(summary).not.toContainText('舊版填寫紀錄：');
  for(const value of ['虛構植物觀察','18週完成10種植物圖鑑','路徑圖-測試.png','時間軸-直式手機測試.jpg','第18週實作記錄','第18週成果核對','已學會獨立規劃','下一步補充觀察記錄'])await expect(summary).toContainText(value);
  if(browserName==='chromium'){
   const pdfPath=testInfo.outputPath('完成實作單.pdf');
@@ -446,4 +446,50 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  await expect.poll(()=>page.evaluate(()=>window.auditDraft)).toBe(true);
  await expect(summary).toContainText('草稿');
  expect(errors).toEqual([]);
+});
+
+test('step 06 is read-only and automatically passes; legacy notes survive without blocking exports',async({page})=>{
+ await page.locator('#mode-free').click();
+ const nav=async n=>{
+  const toggle=page.locator('.mobile-nav-toggle'), target=page.locator('.nav-item[onclick*="goToStep('+n+')"]');
+  if(await toggle.isVisible()&&!(await target.isVisible()))await toggle.click();
+  await target.click();
+ };
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ // Draft review must never require step 06.
+ await page.locator('.topbar button[onclick="printPortfolio()"]').click();
+ await expect(page.locator('dialog')).not.toContainText('步驟 6：');
+ await page.getByRole('button',{name:'返回',exact:true}).click();
+ await nav(6);
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await expect(page.locator('.step-title')).toHaveText('06｜練習使用 Gemini Notebook');
+ await expect(page.locator('.step6-reading ol li')).toHaveText([
+  '搜尋的時候可以搜尋目標當作關鍵字',
+  '也可以用其它關鍵字找至少兩份資料，看看內容是否符合你的問題。',
+  '把資料和你最後決定的時間軸圖加入筆記本，提出問題。點開回答中的引用，回到原文核對。'
+ ]);
+ await expect(page.locator('.step6-reading p')).toHaveText('提示語：根據我的草圖，整理出相關的參考資料。');
+ await expect(page.locator('#workspace input,#workspace textarea,#workspace .prompt-box,#sdl-checks,#workspace .sdl-guide')).toHaveCount(0);
+ await expect(page.locator('#workspace button.complete-toggle')).toHaveCount(0);
+ await page.locator('.step-footer button').last().click();
+ await expect(page.locator('.step-title')).toContainText('07｜');
+ await page.reload();await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ // Legacy notes still exist in storage and print, but are not shown in the activity.
+ const legacy=await page.evaluate(()=>{
+  const d=structuredClone(DEFAULT_STATE);
+  d.mode='free';d.currentStep=6;d.completed[6]=false;d.data.researchQuestion='舊版自訂問題';
+  d.data.notebookNotes='舊版查證筆記';d.data.sources=[{title:'舊版資料來源',url:''},{title:'',url:''}];
+  return JSON.stringify(d);
+ });
+ await page.locator('#importFile').setInputFiles({name:'舊版.json',mimeType:'application/json',buffer:Buffer.from(legacy)});
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await expect(page.locator('#workspace')).not.toContainText('舊版自訂問題');
+ expect(await page.evaluate(()=>state.data.notebookNotes)).toBe('舊版查證筆記');
+ await page.evaluate(()=>{window.print=()=>{window.__printedLegacy=true;};});
+ await page.locator('.topbar button[onclick="printPortfolio()"]').click();
+ await expect(page.locator('dialog')).not.toContainText('步驟 6：');
+ await page.getByRole('button',{name:'仍然匯出草稿'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__printedLegacy)).toBe(true);
+ await expect(page.locator('#print-summary')).toContainText('舊版查證筆記');
+ await expect(page.locator('#print-summary')).toContainText('閱讀指引｜本步驟免填寫。');
 });
