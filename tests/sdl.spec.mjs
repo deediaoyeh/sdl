@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 test.beforeEach(async ({page})=>{await page.goto('/');});
 test('blank, partial, completion and deletion',async({page})=>{
  await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
@@ -35,7 +36,7 @@ test('draft export and gated Exit Ticket',async({page})=>{
   const d=state.data;
   for(const k of ['topic','smartGoal','targetAudience','weeklyTime','deadline','resources','deliverable','revisedGoal','known','unknown','selfStart','selfIdeas','selfEnd','pathComparison','researchQuestion','notebookNotes','ogsmO','ogsmG','ogsmS','ogsmM','ogsmFix','reflectLearned','reflectDifficulty','reflectNext'])d[k]='虛構學生測試資料';
   Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);
-  d.branches.forEach(b=>b.items='觀察重點');
+  d.pathImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構測試.jpg'};
   d.sources.forEach((s,i)=>s.title='來源 '+i);
   d.timelinePhases.forEach(p=>{p.task='觀察';p.outcome='記錄';});
   d.weeks18.forEach(w=>{w.content='觀察';w.check='記錄';});
@@ -76,6 +77,13 @@ test('responsive layout across narrow phone widths',async({page})=>{
    await page.evaluate(id=>goToStep(id),step);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    if(width<=680){
+    if(step===5){
+     const file=page.locator('#path-image-input');
+     const bounds=await file.boundingBox();
+     expect(bounds.x).toBeGreaterThanOrEqual(0);
+     expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+     await expect(file).toHaveCSS('font-size','16px');
+    }
     const table=page.locator('#workspace .data-table');
     if(await table.count()){
      await expect(table.first()).toHaveCSS('display','block');
@@ -121,4 +129,98 @@ test('worksheet prompts and resource links match updated material',async({page})
  await page.evaluate(()=>goToStep(9));
  await expect(page.locator('a[href$="h.61cwtry156n"]')).toHaveCount(1);
  await expect(page.locator('a[href$="h.80x7qvgj2ii0"]')).toHaveCount(1);
+});
+
+async function imageFixture(page, mimeType='image/png', width=800, height=320){
+ const dataUrl=await page.evaluate(({mimeType,width,height})=>{
+  const c=document.createElement('canvas');c.width=width;c.height=height;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+  ctx.fillStyle='#1565c0';ctx.fillRect(20,20,width-40,height-40);
+  ctx.fillStyle='#fff';ctx.font='28px sans-serif';ctx.fillText('Start → Goal',40,70);
+  return c.toDataURL(mimeType);
+ },{mimeType,width,height});
+ return Buffer.from(dataUrl.split(',')[1],'base64');
+}
+
+test('step 05 completes with only one image, persists, imports and prints',async({page})=>{
+ await page.locator('#mode-free').click();
+ await page.evaluate(()=>goToStep(5));
+ await expect(page.locator('#workspace input[type=file]')).toHaveCount(1);
+ await expect(page.locator('#workspace textarea')).toHaveCount(0);
+ await expect(page.locator('#branches-list')).toHaveCount(0);
+ await expect(page.locator('#sdl-checks')).toContainText('尚缺 1 項');
+ await page.locator('.complete-toggle').click();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await expect(page.locator('#path-image-input')).toBeFocused();
+
+ const png=await imageFixture(page,'image/png',3200,1300);
+ await page.locator('#path-image-input').setInputFiles({name:'XMind-測試.png',mimeType:'image/png',buffer:png});
+ await expect(page.locator('#path-image-preview')).toBeVisible();
+ await expect(page.locator('#path-image-status')).toContainText('已儲存一張圖片');
+ await expect(page.locator('#sdl-checks')).toContainText('必填內容齊全');
+ expect(await page.evaluate(()=>state.data.pathImage.dataUrl.startsWith('data:image/jpeg;base64,/9j/'))).toBe(true);
+ expect(await page.evaluate(()=>state.data.pathImage.dataUrl.length)).toBeLessThanOrEqual(1100000);
+ await expect.poll(()=>page.locator('#path-image-preview').evaluate(i=>i.naturalWidth)).toBeGreaterThan(0);
+ expect(await page.locator('#path-image-preview').evaluate(i=>i.naturalWidth)).toBeLessThanOrEqual(2200);
+ await page.locator('.complete-toggle').click();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await page.reload();
+ await expect(page.locator('#path-image-preview')).toBeVisible();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await expect(page.locator('#workspace figcaption')).toHaveText('XMind-測試.png');
+
+ await page.evaluate(()=>{window.print=()=>{window.__printed=true;window.__imageReady=!!document.querySelector('.print-path-image')?.naturalWidth;};});
+ await page.locator('.topbar button[onclick="printPortfolio()"]').click();
+ await page.getByRole('button',{name:'仍然匯出草稿'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__printed)).toBe(true);
+ expect(await page.evaluate(()=>window.__imageReady)).toBe(true);
+ await expect(page.locator('#print-summary .print-path-image')).toHaveCount(1);
+ await expect(page.locator('#print-summary')).toContainText('草稿');
+
+ const download=page.waitForEvent('download');
+ await page.locator('.topbar button[onclick="exportJSON()"]').click();
+ const progress=await download;
+ const file=await readFile(await progress.path());
+ expect(JSON.parse(file.toString()).data.pathImage.name).toBe('XMind-測試.png');
+ await page.getByRole('button',{name:'移除圖片'}).click();
+ await expect(page.locator('#path-image-preview')).toHaveCount(0);
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await page.locator('#importFile').setInputFiles({name:'進度.json',mimeType:'application/json',buffer:file});
+ await expect(page.locator('#path-image-preview')).toBeVisible();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+
+ // Failed imports must retain the previous completed image.
+ await page.locator('#path-image-input').setInputFiles({name:'bad.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not an image')});
+ await expect(page.locator('#path-image-status')).toContainText('無法讀取圖片');
+ await expect(page.locator('#workspace figcaption')).toHaveText('XMind-測試.png');
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+
+ const jpg=await imageFixture(page,'image/jpeg',400,800);
+ await page.locator('#path-image-input').setInputFiles({name:'手繪照片.jpg',mimeType:'image/jpeg',buffer:jpg});
+ await expect(page.locator('#workspace figcaption')).toHaveText('手繪照片.jpg');
+ await expect(page.locator('#workspace img')).toHaveCount(1);
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await page.locator('.complete-toggle').click();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await page.getByRole('button',{name:'移除圖片'}).click();
+ await expect(page.locator('#sdl-checks')).toContainText('尚缺 1 項');
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ expect(await page.evaluate(()=>isStepUnlocked(10))).toBe(false);
+});
+
+test('legacy branch drafts retain their notes but require a path image',async({page})=>{
+ const legacy=await page.evaluate(()=>{
+  const old=structuredClone(DEFAULT_STATE);delete old.data.pathImage;
+  old.mode='free';old.currentStep=5;old.completed[5]=true;
+  old.data.pathComparison='舊版學生比較心得';
+  old.data.branches[0].items='舊版獨立觀察';
+  return JSON.stringify(old);
+ });
+ await page.locator('#importFile').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(legacy)});
+ await expect(page.locator('.step-title')).toContainText('05｜');
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await expect(page.locator('#sdl-checks')).toContainText('尚缺 1 項');
+ await page.getByText('舊版填寫紀錄（僅供參考）',{exact:true}).click();
+ await expect(page.locator('#workspace')).toContainText('舊版學生比較心得');
+ await expect(page.locator('#workspace')).toContainText('舊版獨立觀察');
 });

@@ -809,6 +809,14 @@
     }
   </style>
 <style>.sdl-missing{outline:2px solid #dc2626!important;outline-offset:1px;scroll-margin:120px}.sdl-required{color:#b91c1c;font-size:.78rem}.sdl-guide{font-size:.85rem;color:#475569}.sdl-panel{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-top:18px}.sdl-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:45vh;overflow:auto}.sdl-dialog{width:min(680px,94vw);max-height:85vh;border:1px solid #cbd5e1;border-radius:14px;padding:18px}.sdl-dialog::backdrop{background:#0006}.sdl-dialog>button{margin:4px}</style><style>
+/* Path image entry: a single touch-friendly file input, preview, and print image. */
+.path-upload input[type=file] { display:block; width:100%; min-width:0; max-width:100%; padding:8px; min-height:48px; border:1px solid var(--border); border-radius:10px; background:#fff; font:inherit; color:var(--text); }
+.path-upload input[type=file]::file-selector-button { min-height:36px; border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin-right:8px; background:var(--surface-soft); color:var(--text); font:inherit; cursor:pointer; }
+.path-image-frame { margin:12px 0; border:1px solid var(--border); border-radius:10px; padding:10px; background:#fff; }
+.path-image-frame img { display:block; max-width:100%; height:auto; margin:auto; }
+.path-image-frame figcaption, .path-image-status { font-size:.88rem; overflow-wrap:anywhere; color:var(--text-muted); }
+.path-image-frame figcaption { margin-top:6px; }
+@media print { .print-path-image { display:block; max-width:100%; max-height:190mm; width:auto; height:auto; margin:6px auto; object-fit:contain; } }
 /* Mobile-first accessibility refinements; print styles remain independent. */
 @media screen {
   .layout > *, .workspace, .sidebar, .meta-card > *, .grid-2 > *, .timeline-sandbox > *, .prompt-head > * { min-width: 0; }
@@ -899,6 +907,21 @@
 
   <script>
     const STORAGE_KEY = "ai_sdl_workshop_v1";
+    const MAX_PATH_IMAGE_FILE = 25 * 1024 * 1024;
+    const MAX_PATH_IMAGE_DATA = 1100000;
+    let pathImageRequest = 0;
+
+    // Only locally re-encoded JPEG data can become a saved image.
+    function validPathImage(img) {
+      return !!img && typeof img === "object" && typeof img.dataUrl === "string"
+        && img.dataUrl.length <= MAX_PATH_IMAGE_DATA
+        && img.dataUrl.startsWith("data:image/jpeg;base64,/9j/");
+    }
+
+    function normalizePathImage(img) {
+      if (!validPathImage(img) || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(img.dataUrl)) return null;
+      return { dataUrl: img.dataUrl, name: typeof img.name === "string" ? img.name.slice(0, 180) : "路徑圖.jpg" };
+    }
 
     const DEFAULT_18_WEEKS = Array.from({ length: 18 }, (_, i) => ({
       week: `第 ${i + 1} 週`,
@@ -947,6 +970,7 @@
         notebookNotes: "",
         researchQuestion: "",
         pathComparison: "",
+        pathImage: null,
         timelinePhases: [
           { phase: "第一階段：探索與打底", time: "第 1–4 週", task: "", outcome: "" },
           { phase: "第二階段：核心實作", time: "第 5–12 週", task: "", outcome: "" },
@@ -997,7 +1021,7 @@
     "id": 5,
     "stage": "階段三｜規劃路徑",
     "title": "05｜詢問 AI 從起點到目標的「路徑」",
-    "desc": "把第 4 步的草圖交給 AI。保留自己的想法，用另一種顏色標出你採用的建議。"
+    "desc": "把第 4 步的草圖交給 AI 參考。將 XMind 匯出的圖片或手繪時間軸圖擇一上傳即可完成本步驟。"
   },
   {
     "id": 6,
@@ -1049,7 +1073,7 @@
         if (parsed.currentStep === 4) parsed.currentStep = 5;
         else if (parsed.currentStep === 5) parsed.currentStep = 4;
       }
-      return {...structuredClone(DEFAULT_STATE),...parsed,schemaVersion:2,meta:{...DEFAULT_STATE.meta,...parsed.meta},data:{...structuredClone(DEFAULT_STATE.data),...parsed.data,smartChecks:{...DEFAULT_STATE.data.smartChecks,...parsed.data.smartChecks}}};
+      return {...structuredClone(DEFAULT_STATE),...parsed,schemaVersion:2,meta:{...DEFAULT_STATE.meta,...parsed.meta},data:{...structuredClone(DEFAULT_STATE.data),...parsed.data,pathImage:normalizePathImage(parsed.data.pathImage),smartChecks:{...DEFAULT_STATE.data.smartChecks,...parsed.data.smartChecks}}};
     }
 
     function loadState() {
@@ -1300,37 +1324,21 @@
       } else if (step.id === 5) {
         const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
         const startStr = `已知：${d.known.trim() || "OOOO"}；還不會：${d.unknown.trim() || "OOOO"}`;
-        const promptStd = `我的起點是「${d.selfStart.trim() || startStr}」，目標是「${g}」。請看我的草圖（${d.selfIdeas.trim() || "OOOO"}），指出可能遺漏的步驟，說明原因，再整理成適當的心智圖分支。`;
-        const promptLesson = `完整的教案設計必須包括哪些項目？`;
-        const activePrompt = d.mindmapMode === "lesson" ? promptLesson : promptStd;
+        const prompt = `我的起點是「${d.selfStart.trim() || startStr}」，目標是「${g}」。請看我上傳的草圖圖片，指出可能遺漏的步驟，說明原因，再整理成適當的心智圖分支。`;
+        const image = validPathImage(d.pathImage) ? d.pathImage : null;
         body = `
-          <div class="field">
-            <label>切換提示語類型</label>
-            <div class="chip-row">
-              <button class="chip" onclick="switchMindmapPrompt('standard')">自主學習心智圖版</button>
-              <button class="chip" onclick="switchMindmapPrompt('lesson')">教案設計項目版</button>
-            </div>
+          ${promptCardHTML("步驟 05 提示語（將圖片和提示語一起提供給 AI）", "p-step4", prompt)}
+          <p class="step-desc">保留自己的想法，可用另一種顏色標記採用的 AI 建議。將還不懂的詞圈起來，留到第 6 步查證。</p>
+          <div class="field path-upload">
+            <label for="path-image-input">上傳一張路徑圖</label>
+            <p class="step-desc">選擇 XMind 匯出的圖片，或拍下自己的手繪時間軸圖，擇一即可。不需另外輸入心智圖分支。</p>
+            <input type="file" id="path-image-input" accept="image/*" aria-describedby="path-image-status" onchange="handlePathImage(this)" />
+            <p id="path-image-status" class="path-image-status" role="status">${image ? "已儲存一張圖片，可標記為完成。" : "尚未上傳圖片。支援 PNG、JPG、WebP 等瀏覽器可讀的圖檔（最大 25 MB）。"}</p>
+            ${image ? `<figure class="path-image-frame"><img id="path-image-preview" src="${esc(image.dataUrl)}" alt="已上傳的學習路徑圖" onerror="handleBrokenPathImage(this)" /><figcaption>${esc(image.name || "路徑圖")}</figcaption></figure>
+            <button type="button" class="btn" onclick="removePathImage()">移除圖片</button>` : ""}
+            <p class="sdl-guide">圖片會在此裝置縮小儲存，並隨進度檔及實作單匯出。網站不會自動將圖片傳給 AI；需要時請自行將圖片與提示語提供給 AI。</p>
           </div>
-          ${promptCardHTML("步驟 05 提示語", "p-step4", activePrompt)}
-          <div class="field">
-            <label>心智圖繪製區（4～6 個主要分支）</label>
-            <div id="branches-list">
-              ${d.branches.map((b, idx) => `
-                <div class="branch-card">
-                  <div class="grid-2">
-                    <input type="text" value="${esc(b.title)}" placeholder="分支 ${idx + 1} 名稱" oninput="updateBranch(${idx}, 'title', this.value)" />
-                    <input type="text" value="${esc(b.items)}" placeholder="分支重點（可用頓號分隔）" oninput="updateBranch(${idx}, 'items', this.value)" />
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-            <div class="chip-row" style="margin-top:8px;">
-              <button class="btn btn-sm" onclick="addBranch()">＋ 新增分支</button>
-              <button class="btn btn-sm" onclick="removeBranch()">－ 減少分支</button>
-              <button class="btn btn-sm btn-accent" onclick="downloadMindmapSVG()">下載心智圖 (.svg)</button>
-            </div>
-          </div>
-          <div class="mindmap-preview" id="mindmap-svg-wrap"></div><p class="step-desc">保留自己的草圖；若用紙筆或 XMind，可用另一種顏色標記採用的 AI 建議，把還不懂的詞圈起來，留到第 6 步查證。</p><div class="field"><label>比一比兩條路徑：哪些建議值得加入？哪些詞還不懂？</label><textarea rows="4" oninput="updateData('pathComparison', this.value)">${esc(d.pathComparison)}</textarea></div>
+          ${legacyPathHTML(d, false)}
         `;
       } else if (step.id === 4) {
         body = `
@@ -1489,7 +1497,6 @@
         </div>
       `;
 
-      if (step.id === 5) renderMindmapSVG();
     }
 
     function applyExample(idx) {
@@ -1521,68 +1528,114 @@
       }
     }
 
-    function switchMindmapPrompt(mode) {
-      state.data.mindmapMode = mode;
-      saveState();
+    // Keep previous versions' student-authored branch text, but never require it again.
+    function legacyPathHTML(d, forPrint) {
+      const branches = Array.isArray(d.branches) ? d.branches.filter(b=>b && typeof b.items === "string" && b.items.trim()) : [];
+      const comparison = typeof d.pathComparison === "string" ? d.pathComparison.trim() : "";
+      if (!branches.length && !comparison) return "";
+      const contents = branches.map(b=>`<p>• ${esc(b.title)}：${esc(b.items)}</p>`).join("") + (comparison ? `<p>比較與採用：${esc(comparison)}</p>` : "");
+      return forPrint ? `<div><p><strong>舊版填寫紀錄：</strong></p>${contents}</div>` :
+        `<details class="example-drawer"><summary>舊版填寫紀錄（僅供參考）</summary>${contents}</details>`;
+    }
+
+    function setPathImageStatus(text) {
+      const el = document.getElementById("path-image-status");
+      if (el) el.textContent = text;
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => img.naturalWidth && img.naturalHeight ? resolve(img) : reject(new Error("empty image"));
+        img.onerror = () => reject(new Error("image decode failed"));
+        img.src = src;
+      });
+    }
+
+    async function compressPathImage(file) {
+      if (!file.size || file.size > MAX_PATH_IMAGE_FILE) throw new Error("請選擇不超過 25 MB 的圖片。");
+      if (file.type && !file.type.startsWith("image/")) throw new Error("請選擇圖片檔案（例如 PNG、JPG 或 WebP）。");
+      const src = URL.createObjectURL(file);
+      try {
+        const img = await loadImage(src);
+        if (img.naturalWidth * img.naturalHeight > 60000000) throw new Error("圖片尺寸過大，請先縮小圖片再上傳。");
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("此瀏覽器無法處理圖片，請改用 JPG。");
+        let ratio = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+        // White background makes transparent XMind exports readable.
+        for (let attempt = 0; attempt < 5; attempt++) {
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          for (const q of [0.90, 0.82, 0.72, 0.60]) {
+            const dataUrl = canvas.toDataURL("image/jpeg", q);
+            const image = { dataUrl, name: file.name.slice(0, 180) };
+            if (validPathImage(image)) return image;
+          }
+          ratio *= 0.8;
+        }
+        throw new Error("圖片仍過大，請先縮小再上傳。");
+      } finally {
+        URL.revokeObjectURL(src);
+      }
+    }
+
+    function commitPathImage(image) {
+      const previousImage = state.data.pathImage;
+      const previousDone = state.completed[5];
+      state.data.pathImage = image;
+      state.completed[5] = false;
+      try {
+        saveState();
+      } catch {
+        state.data.pathImage = previousImage;
+        state.completed[5] = previousDone;
+        const msg = "裝置的儲存空間不足，未能儲存這張圖片。請先匯出進度備份，再縮小圖片重試。";
+        setPathImageStatus(msg);
+        showToast(msg);
+        return false;
+      }
+      renderSidebar();
       renderWorkspace();
+      return true;
     }
 
-    function updateBranch(idx, key, val) {
-      state.data.branches[idx][key] = val;
-      saveState();
-      renderMindmapSVG();
+    async function handlePathImage(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const request = ++pathImageRequest;
+      const owner = state;
+      input.value = "";
+      setPathImageStatus("正在處理圖片，請稍候…");
+      try {
+        const image = await compressPathImage(file);
+        if (state !== owner || request !== pathImageRequest) return;
+        if (commitPathImage(image)) showToast("圖片已儲存，可標記為完成。");
+      } catch (error) {
+        if (state !== owner || request !== pathImageRequest) return;
+        const msg = error.message === "image decode failed" || error.message === "empty image"
+          ? "無法讀取圖片，請改用 PNG、JPG 或 WebP 再試。" : (error.message || "無法讀取圖片，請再試一次。");
+        setPathImageStatus(msg);
+        showToast(msg);
+      }
     }
 
-    function addBranch() {
-      if (state.data.branches.length >= 6) return showToast("建議維持 4～6 個主要分支即可");
-      state.data.branches.push({ title: `新分支 ${state.data.branches.length + 1}`, items: "" });
-      saveState();
-      renderWorkspace();
+    function removePathImage() {
+      ++pathImageRequest;
+      if (commitPathImage(null)) showToast("圖片已移除，請重新上傳。");
     }
 
-    function removeBranch() {
-      if (state.data.branches.length <= 2) return showToast("至少保留 2 個分支");
-      state.data.branches.pop();
-      saveState();
-      renderWorkspace();
-    }
-
-    function renderMindmapSVG() {
-      const wrap = document.getElementById("mindmap-svg-wrap");
-      if (!wrap) return;
-      const centerText = (state.data.topic || state.data.revisedGoal || "我的自主學習").slice(0, 14);
-      const branches = state.data.branches;
-      const h = Math.max(240, branches.length * 56 + 40);
-      const cy = h / 2;
-      const svg = `
-        <svg id="mindmap-svg" viewBox="0 0 680 ${h}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:sans-serif;">
-          <rect width="680" height="${h}" fill="#ffffff"/>
-          ${branches.map((b, i) => {
-            const y = 38 + i * ((h - 76) / Math.max(1, branches.length - 1));
-            return `
-              <path d="M 190 ${cy} C 260 ${cy}, 260 ${y}, 320 ${y}" fill="none" stroke="#94a3b8" stroke-width="2"/>
-              <rect x="320" y="${y - 20}" width="336" height="40" rx="10" fill="#f0f4fa" stroke="#cbd5e1"/>
-              <text x="334" y="${y - 3}" font-size="13" font-weight="700" fill="#1e293b">${esc(b.title || "未命名分支")}</text>
-              <text x="334" y="${y + 13}" font-size="11" fill="#64748b">${esc((b.items || "點擊上方輸入分支重點").slice(0, 28))}</text>
-            `;
-          }).join("")}
-          <rect x="20" y="${cy - 28}" width="170" height="56" rx="28" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-          <text x="105" y="${cy + 4}" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">${esc(centerText)}</text>
-        </svg>
-      `;
-      wrap.innerHTML = svg;
-    }
-
-    function downloadMindmapSVG() {
-      const svgEl = document.getElementById("mindmap-svg");
-      if (!svgEl) return;
-      const blob = new Blob([svgEl.outerHTML], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "自主學習心智圖.svg";
-      a.click();
-      URL.revokeObjectURL(url);
+    function handleBrokenPathImage(element) {
+      if (document.getElementById("path-image-preview") !== element || !validPathImage(state.data.pathImage)) return;
+      ++pathImageRequest;
+      if (commitPathImage(null)) {
+        const msg = "儲存的圖片已無法讀取，請重新上傳。";
+        setPathImageStatus(msg);
+        showToast(msg);
+      }
     }
 
     function updateSource(idx, key, val) {
@@ -1648,14 +1701,24 @@
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = async e => {
+        const previous = state;
         try {
-          state = migrateState(JSON.parse(e.target.result));
-          saveState();
+          const next = migrateState(JSON.parse(e.target.result));
+          if (next.data.pathImage) {
+            try { await loadImage(next.data.pathImage.dataUrl); }
+            catch { next.data.pathImage = null; }
+          }
+          // A reset or another import may have taken place during image decoding.
+          if (state !== previous) return;
+          ++pathImageRequest;
+          state = next;
+          try { saveState(); }
+          catch (err) { state = previous; throw err; }
           initUI();
           showToast("已成功匯入進度！");
         } catch {
-          showToast("檔案格式錯誤，無法匯入");
+          showToast("檔案格式錯誤或裝置儲存空間不足，無法匯入");
         }
       };
       reader.readAsText(file);
@@ -1669,17 +1732,22 @@
       showToast("已重設所有內容");
     }
 
-    function printPortfolio() {
+    function printPortfolio(draft = false) {
       const d = state.data;
       const m = state.meta;
-      document.getElementById("print-summary").innerHTML = `
+      const summary = document.getElementById("print-summary");
+      summary.innerHTML = `
+        ${draft ? '<p style="font-weight:bold;">草稿｜尚有缺漏或未確認步驟</p>' : ''}
         <h1>AI 協作自主學習實作單</h1>
         <p><strong>班級：</strong>${esc(m.className)}　<strong>姓名：</strong>${esc(m.studentName)}　<strong>日期：</strong>${esc(m.date)}</p>
         <div class="print-block"><h3>01｜找出具體的主題與目標</h3><p>主題：${esc(d.topic)}</p><p>SMART 目標：${esc(d.smartGoal)}</p></div>
         <div class="print-block"><h3>02｜加入脈絡</h3><p>對象：${esc(d.targetAudience)}｜每週可用時間：${esc(d.weeklyTime)}｜期限：${esc(d.deadline)}｜資源：${esc(d.resources)}｜作品：${esc(d.deliverable)}</p><p>修訂後目標：${esc(d.revisedGoal)}</p></div>
         <div class="print-block"><h3>03｜透過 AI 引導確認起點</h3><p>我已經會：${esc(d.known)}</p><p>我還不會：${esc(d.unknown)}</p></div>
         <div class="print-block"><h3>04｜自己思考從起點到目標的「路徑」</h3><p>起點：${esc(d.selfStart)} → 終點：${esc(d.selfEnd)}</p><p>個人想法：${esc(d.selfIdeas)}</p></div>
-        <div class="print-block"><h3>05｜詢問 AI 從起點到目標的「路徑」</h3>${d.branches.map(b => `<p>• ${esc(b.title)}：${esc(b.items)}</p>`).join("")}<p>比較與採用：${esc(d.pathComparison)}</p></div>
+        <div class="print-block"><h3>05｜詢問 AI 從起點到目標的「路徑」</h3>
+          ${validPathImage(d.pathImage) ? `<img class="print-path-image" src="${esc(d.pathImage.dataUrl)}" alt="學習路徑圖" /><p>${esc(d.pathImage.name || "路徑圖")}</p>` : '<p>尚未上傳路徑圖</p>'}
+          ${legacyPathHTML(d, true)}
+        </div>
         <div class="print-block"><h3>06｜練習使用 Gemini Notebook</h3>${d.sources.map((s, i) => `<p>來源 ${i + 1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}<p>問題：${esc(d.researchQuestion)}</p><p>重點整理：${esc(d.notebookNotes)}</p></div>
         <div class="print-block"><h3>07｜繪製完整時間軸</h3>${d.timelinePhases.map(p => `<p>${esc(p.phase)}（${esc(p.time)}）：${esc(p.task)}｜成果：${esc(p.outcome)}</p>`).join("")}</div>
         <div class="print-block"><h3>08｜用 OGSM 深入思考策略</h3><p>O：${esc(d.ogsmO)}</p><p>G：${esc(d.ogsmG)}</p><p>S：${esc(d.ogsmS)}</p><p>M：${esc(d.ogsmM)}</p><p>需要修正：${esc(d.ogsmFix)}</p></div>
@@ -1710,7 +1778,12 @@ ${esc(d.exitLearned)}</p><p>② 疑問｜我還不懂什麼？
 ${esc(d.exitConfused)}</p><p>③ 延伸｜今天又想到什麼新問題？下一步想怎麼做？
 ${esc(d.exitNext)}</p></div>
       `;
-      window.print();
+      const image = summary.querySelector(".print-path-image");
+      if (!image || (image.complete && image.naturalWidth)) window.print();
+      else image.decode().then(() => window.print()).catch(() => {
+        image.replaceWith(document.createTextNode("圖片已無法讀取，請重新上傳。"));
+        showToast("圖片無法列印，請重新上傳。");
+      });
     }
 
     function initUI() {
@@ -1726,13 +1799,13 @@ ${esc(d.exitNext)}</p></div>
 
 
 function installValidation(){
- const fields={1:{topic:'自主學習主題',smartGoal:'SMART 目標'},2:{targetAudience:'學習者身分',weeklyTime:'每週可用時間',deadline:'期限',resources:'資源與限制',deliverable:'預期作品',revisedGoal:'修訂後目標'},3:{known:'已經會',unknown:'還不會'},4:{selfStart:'起點',selfIdeas:'自己的疑問與想法',selfEnd:'終點'},5:{pathComparison:'比較路徑與採用建議'},6:{researchQuestion:'我想弄懂的問題',notebookNotes:'資料整理重點'},8:{ogsmO:'總目標',ogsmG:'階段目標',ogsmS:'策略',ogsmM:'衡量',ogsmFix:'修正方式與理由'},9:{reflectLearned:'學到了',reflectDifficulty:'困難',reflectNext:'下次會'},10:{exitLearned:'今天學會',exitConfused:'還不懂',exitNext:'下一步'}};
+ const fields={1:{topic:'自主學習主題',smartGoal:'SMART 目標'},2:{targetAudience:'學習者身分',weeklyTime:'每週可用時間',deadline:'期限',resources:'資源與限制',deliverable:'預期作品',revisedGoal:'修訂後目標'},3:{known:'已經會',unknown:'還不會'},4:{selfStart:'起點',selfIdeas:'自己的疑問與想法',selfEnd:'終點'},6:{researchQuestion:'我想弄懂的問題',notebookNotes:'資料整理重點'},8:{ogsmO:'總目標',ogsmG:'階段目標',ogsmS:'策略',ogsmM:'衡量',ogsmFix:'修正方式與理由'},9:{reflectLearned:'學到了',reflectDifficulty:'困難',reflectNext:'下次會'},10:{exitLearned:'今天學會',exitConfused:'還不懂',exitNext:'下一步'}};
  const filled=v=>typeof v==='string'&&v.trim().length>0;
  function requirements(id,d=state.data){
  const a=[],add=(key,label,value,ok=filled(value))=>a.push({key,label,ok});
  Object.entries(fields[id]||{}).forEach(([k,l])=>add(k,l,d[k]));
  if(id===1) Object.keys(DEFAULT_STATE.data.smartChecks).forEach(k=>add('smart:'+k,'SMART '+k,d.smartChecks[k],d.smartChecks[k]===true));
- if(id===5){add('branches','分支數量 4～6 個',null,d.branches.length>=4&&d.branches.length<=6);d.branches.forEach((b,i)=>{add('branch:'+i+':title','分支 '+(i+1)+' 名稱',b.title);add('branch:'+i+':items','分支 '+(i+1)+' 重點',b.items);});}
+ if(id===5) add('pathImage','一張路徑圖（XMind 或手繪時間軸）',null,validPathImage(d.pathImage));
  if(id===6){const seen=new Set();d.sources.forEach((s,i)=>{if(filled(s.title)||filled(s.url)||i<2){const n=(s.title||'').trim().toLowerCase();add('source:'+i+':title','來源 '+(i+1)+' 名稱（不可重複）',s.title,!!n&&!seen.has(n));if(n)seen.add(n);}});if(d.sources.length<2)add('sources','至少兩份來源',null,false);}
  if(id===7){add('phases','至少兩個階段',null,d.timelinePhases.length>=2);d.timelinePhases.forEach((p,i)=>Object.entries({phase:'階段名稱',time:'時間區間',task:'任務',outcome:'成果'}).forEach(([k,l])=>add('phase:'+i+':'+k,'階段 '+(i+1)+' '+l,p[k])));}
  if(id===8){add('weeks','完整 18 週',null,d.weeks18.length===18);d.weeks18.forEach((w,i)=>{add('week:'+i+':content','第 '+(i+1)+' 週學習內容',w.content);add('week:'+i+':check','第 '+(i+1)+' 週檢核指標',w.check);});}
@@ -1740,7 +1813,7 @@ function installValidation(){
  }
  const missing=id=>requirements(id).filter(x=>!x.ok);
  const oldRender=renderWorkspace,oldProgress=updateProgressUI,oldPrint=printPortfolio,oldCSV=export18WeeksCSV;
- const selectors={branches:'#branches-list',sources:'button[onclick="addSource()"]',phases:'button[onclick="addPhase()"]',weeks:'.data-table'};
+ const selectors={pathImage:'#path-image-input',sources:'button[onclick="addSource()"]',phases:'button[onclick="addPhase()"]',weeks:'.data-table'};
  function control(key){const [kind,i,k]=key.split(':');if(selectors[key])return document.querySelector('#workspace '+selectors[key]);const fn={branch:'updateBranch',source:'updateSource',phase:'updatePhase',week:'updateWeek'}[kind];return Array.from(document.querySelectorAll('#workspace input,#workspace textarea')).find(el=>{const h=el.getAttribute('oninput')||el.getAttribute('onchange')||'';return fn?h.startsWith(fn+'('+i+", '"+k+"'"):kind==='smart'?h.startsWith("toggleSmartCheck('"+i+"'"):key==='topic'?h.startsWith('updateTopicLive('):h.includes("('"+key+"',");});}
  function locate(id,key){if(id===10&&!exitReady()){id=STEPS_META.find(s=>s.id<10&&(!state.completed[s.id]||missing(s.id).length)).id;key=missing(id)[0]?.key||'';showToast('請先完成前九個步驟，才能書寫離堂小紙條');}state.currentStep=id;saveState();renderSidebar();renderWorkspace();const el=control(key)||document.getElementById('workspace');el.scrollIntoView({behavior:'smooth',block:'center'});el.focus?.({preventScroll:true});}
  function refresh(){const id=state.currentStep,req=requirements(id);for(const r of req){const el=control(r.key);if(!el)continue;el.setAttribute('aria-required','true');el.setAttribute('aria-invalid',String(!r.ok));el.classList.toggle('sdl-missing',!r.ok);el.title='必填：'+r.label;const label=el.closest('.field')?.querySelector('label');if(label&&!label.querySelector('.sdl-required')){const mark=document.createElement('span');mark.className='sdl-required';mark.textContent='（必填）';label.append(mark);}}
@@ -1755,9 +1828,9 @@ function installValidation(){
  const oldUpdate=updateData;updateData=function(key,val){if(key.startsWith('exit')&&!exitReady())return;oldUpdate(key,val);};
  function exportIssues(ids){return ids.flatMap(id=>{const m=missing(id);return m.length?m.map(r=>({id,...r})):(!state.completed[id]?[{id,key:'',label:'尚未自行確認完成'}]:[]);});}
  function review(issues,proceed){if(!issues.length){proceed(false);return;}const dialog=document.createElement('dialog');dialog.className='sdl-dialog';const h=document.createElement('h2');h.textContent='匯出前檢查';dialog.append(h);const p=document.createElement('p');p.textContent='仍有缺漏或尚未確認的步驟。可以返回補填，或繼續匯出草稿。';dialog.append(p);const list=document.createElement('div');list.className='sdl-links';issues.forEach(r=>{const b=document.createElement('button');b.className='btn';b.textContent='步驟 '+r.id+'：'+r.label;b.onclick=()=>{dialog.close();locate(r.id,r.key);};list.append(b);});dialog.append(list);const cancel=document.createElement('button');cancel.className='btn';cancel.textContent='返回';cancel.onclick=()=>dialog.close();const draft=document.createElement('button');draft.className='btn btn-primary';draft.textContent='仍然匯出草稿';draft.onclick=()=>{dialog.close();proceed(true);};dialog.append(cancel,draft);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();}
- printPortfolio=function(){review(exportIssues(STEPS_META.map(s=>s.id)),draft=>{const p=window.print;try{window.print=function(){if(draft){const mark=document.createElement('p');mark.textContent='草稿｜尚有缺漏或未確認步驟';mark.style.fontWeight='bold';document.getElementById('print-summary').prepend(mark);}p.call(window);};oldPrint();}finally{window.print=p;}});};
+ printPortfolio=function(){review(exportIssues(STEPS_META.map(s=>s.id)),draft=>oldPrint(draft));};
  export18WeeksCSV=function(){review(exportIssues([8]),()=>oldCSV());};
- window.sdlValidationTest=function(){const d=structuredClone(DEFAULT_STATE.data);const count=()=>STEPS_META.filter(s=>requirements(s.id,d).every(r=>r.ok)).length;const blank=count();d.topic='虛構校園植物觀察';d.smartGoal='18週完成10種植物圖鑑';Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);const partial=count();for(const group of Object.values(fields))for(const k of Object.keys(group))if(!filled(d[k]))d[k]='虛構測試資料：'+k;d.branches.forEach(b=>b.items='觀察與記錄');d.sources.forEach((s,i)=>s.title='虛構資料 '+(i+1));d.timelinePhases.forEach(p=>{p.task='觀察';p.outcome='記錄表';});d.weeks18.forEach(w=>{w.content='觀察';w.check='完成記錄';});const complete=count();d.weeks18[17].check=' ';return {blank,partial,complete,afterDeletion:count(),pass:blank===0&&partial===1&&complete===10&&count()===9};};
+ window.sdlValidationTest=function(){const d=structuredClone(DEFAULT_STATE.data);const count=()=>STEPS_META.filter(s=>requirements(s.id,d).every(r=>r.ok)).length;const blank=count();d.topic='虛構校園植物觀察';d.smartGoal='18週完成10種植物圖鑑';Object.keys(d.smartChecks).forEach(k=>d.smartChecks[k]=true);const partial=count();for(const group of Object.values(fields))for(const k of Object.keys(group))if(!filled(d[k]))d[k]='虛構測試資料：'+k;d.pathImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構測試.jpg'};d.sources.forEach((s,i)=>s.title='虛構資料 '+(i+1));d.timelinePhases.forEach(p=>{p.task='觀察';p.outcome='記錄表';});d.weeks18.forEach(w=>{w.content='觀察';w.check='完成記錄';});const complete=count();d.weeks18[17].check=' ';return {blank,partial,complete,afterDeletion:count(),pass:blank===0&&partial===1&&complete===10&&count()===9};};
  initUI();
 }
 installValidation();
