@@ -322,3 +322,128 @@ test('legacy timeline drafts keep old text but require one new image',async({pag
  await expect(page.locator('#workspace')).toContainText('舊版時間軸成果');
  expect(await page.evaluate(()=>state.data.pathImage.name)).toBe('原有路徑圖.jpg');
 });
+
+// End-to-end student flow: only public UI controls, no injection of answers/completed flags.
+test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render complete PDF and draft',async({page,browserName},testInfo)=>{
+ test.setTimeout(120000);
+ const click=async locator=>testInfo.project.use.hasTouch?locator.tap():locator.click();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await click(page.locator('#mode-guided'));
+ const field=k=>page.locator('#workspace [oninput*="(\''+k+'\',"]');
+ const fill=async data=>{for(const [key,value] of Object.entries(data))await field(key).fill(value)};
+ const step=async n=>{
+  await expect(page.locator('.step-title')).toContainText(String(n).padStart(2,'0')+'｜');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ };
+ const complete=async n=>{
+  await click(page.locator('.complete-toggle'));
+  await expect(page.locator('#progress-text')).toHaveText('已完成 '+n+' / 10');
+ };
+ const next=async n=>{await click(page.locator('.step-footer button').last());await step(n)};
+ const nav=async n=>{
+  if(await page.locator('.mobile-nav-toggle').isVisible()&&!(await page.locator('.nav-item[onclick*="goToStep('+n+')"]').isVisible()))await click(page.locator('.mobile-nav-toggle'));
+  await click(page.locator('.nav-item[onclick*="goToStep('+n+')"]'));await step(n);
+ };
+ const checkExitLocked=async()=>{
+  const toggle=page.locator('.mobile-nav-toggle');
+  const ticket=page.locator('.nav-item[onclick*="goToStep(10)"]');
+  const closed=await toggle.isVisible()&&!(await ticket.isVisible());
+  if(closed)await click(toggle);
+  await expect(ticket).toBeDisabled();
+  if(closed)await click(toggle);
+ };
+ await step(1);await checkExitLocked();await complete(0);
+ await expect(page.locator('[oninput^="updateTopicLive"]')).toBeFocused();
+ await page.locator('[oninput^="updateTopicLive"]').fill('虛構植物觀察');
+ await fill({smartGoal:'18週完成10種植物圖鑑'});
+ for(const c of await page.locator('.smart-checks input').all())await c.check();
+ await complete(1);await next(2);
+ await fill({targetAudience:'虛構高中生',weeklyTime:'每週1小時',deadline:'18週',resources:'手機及校園',deliverable:'10種圖鑑',revisedGoal:'虛構測試：18週完成10種植物的圖鑑'});
+ await complete(2);await next(3);
+ await fill({known:'我會用手機拍照',unknown:'我不會辨認植物種類'});
+ await complete(3);await next(4);
+ await fill({selfStart:'起點是拍照',selfIdeas:'觀察、比對、整理成圖鑑',selfEnd:'完成十種圖鑑'});
+ await complete(4);await next(5);
+ await expect(page.locator('#workspace')).not.toContainText('紅框為尚未完成的必填欄位。資料來源網址、每週備註及個人資料為選填。');
+ await expect(page.locator('#sdl-checks')).toContainText('尚缺 1 項');
+ await complete(4);await expect(page.locator('#path-image-input')).toBeFocused();
+ // A wide PNG exported by a mind-mapping tool.
+ const pathImage=await imageFixture(page,'image/png',3200,1200);
+ await page.locator('#path-image-input').setInputFiles({name:'路徑圖-測試.png',mimeType:'image/png',buffer:pathImage});
+ await expect(page.locator('#path-image-preview')).toBeVisible();
+ await expect(page.locator('#sdl-checks')).toContainText('必填內容齊全');
+ await complete(5);await next(6);
+ await fill({researchQuestion:'植物如何分類？',notebookNotes:'測試資料：以葉片與花辨識，已核對來源。'});
+ await page.locator('input[oninput^="updateSource(0,"]').first().fill('虛構參考來源甲');
+ await page.locator('input[oninput^="updateSource(1,"]').first().fill('虛構參考來源乙');
+ await complete(6);await next(7);
+ await complete(6);await expect(page.locator('#timeline-image-input')).toBeFocused();
+ await page.locator('#timeline-image-input').setInputFiles({name:'無效.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad')});
+ await expect(page.locator('#timeline-image-status')).toContainText('無法讀取圖片');
+ await complete(6);
+ // A portrait JPEG, similar to a photographed worksheet.
+ const timelineImage=await imageFixture(page,'image/jpeg',1800,2800);
+ await page.locator('#timeline-image-input').setInputFiles({name:'時間軸-直式手機測試.jpg',mimeType:'image/jpeg',buffer:timelineImage});
+ await expect(page.locator('#timeline-image-preview')).toBeVisible();await complete(7);
+ await page.reload();await step(7);
+ await expect(page.locator('#timeline-image-preview')).toBeVisible();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 7 / 10');
+ await nav(5);await expect(page.locator('#path-image-preview')).toBeVisible();
+ await nav(7);await next(8);
+ await fill({ogsmO:'完成圖鑑',ogsmG:'10種植物',ogsmS:'每週觀察',ogsmM:'10種圖鑑及照片',ogsmFix:'調整查證時段'});
+ for(let i=0;i<18;i++){
+  await page.locator('input[oninput="updateWeek('+i+', \'content\', this.value)"]').fill('第'+(i+1)+'週實作記錄');
+  await page.locator('input[oninput="updateWeek('+i+', \'check\', this.value)"]').fill('第'+(i+1)+'週成果核對');
+ }
+ await complete(8);await next(9);
+ await fill({reflectLearned:'學會查證辨識',reflectDifficulty:'名稱相似，查詢第二個來源',reflectNext:'增加比較特徵'});
+ await checkExitLocked();await complete(9);await next(10);
+ await fill({exitLearned:'已學會獨立規劃',exitConfused:'植物辨識的進階問題',exitNext:'下一步補充觀察記錄'});
+ await complete(10);
+
+ // The actual export button must prepare the complete print DOM and wait for both decoded images.
+ // The OS-specific print dialog is intercepted in automation; Chromium also produces a real PDF.
+ await page.evaluate(()=>{window.print=()=>{window.auditPrint=(window.auditPrint||0)+1;window.auditPrintImages=[...document.querySelectorAll('#print-summary img')].map(i=>({alt:i.alt,w:i.naturalWidth,h:i.naturalHeight}));};});
+ await click(page.locator('#workspace button[onclick="printPortfolio()"]'));
+ await expect.poll(()=>page.evaluate(()=>window.auditPrint)).toBe(1);
+ const images=await page.evaluate(()=>window.auditPrintImages);
+ expect(images.map(i=>i.alt)).toEqual(['學習路徑圖','完整時間軸圖']);
+ expect(images.every(i=>i.w>0&&i.h>0)).toBe(true);
+ const summary=page.locator('#print-summary');
+ await expect(summary).not.toContainText('草稿');
+ await expect(summary.locator('tbody tr')).toHaveCount(18);
+ for(const value of ['虛構植物觀察','18週完成10種植物圖鑑','路徑圖-測試.png','時間軸-直式手機測試.jpg','第18週實作記錄','第18週成果核對','已學會獨立規劃','下一步補充觀察記錄'])await expect(summary).toContainText(value);
+ if(browserName==='chromium'){
+  const pdfPath=testInfo.outputPath('完成實作單.pdf');
+  const bytes=await page.pdf({path:pdfPath,format:'A4',printBackground:true,margin:{top:'10mm',right:'10mm',bottom:'10mm',left:'10mm'}});
+  const raw=bytes.toString('latin1');
+  expect(raw.startsWith('%PDF-')).toBe(true);
+  const pageCount=(raw.match(/\/Type\s*\/Page\b/g)||[]).length;
+  const imageCount=(raw.match(/\/Subtype\s*\/Image\b/g)||[]).length;
+  expect(pageCount).toBeGreaterThanOrEqual(2);expect(imageCount).toBeGreaterThanOrEqual(2);
+  expect(bytes.length).toBeGreaterThan(15000);
+  // Poppler on the runner permits independent PDF text and embedded-image verification.
+  const {execFileSync}=await import('node:child_process');
+  try{
+   const txt=execFileSync('pdftotext',['-layout',pdfPath,'-'],{encoding:'utf8'}).replace(/\s/g,'');
+   for(const v of ['虛構植物觀察','第18週實作記錄','第18週成果核對','已學會獨立規劃','下一步補充觀察記錄'])expect(txt).toContain(v);
+   const listed=execFileSync('pdfimages',['-list',pdfPath],{encoding:'utf8'});
+   console.log('PDF images:',listed);
+   console.log('PDF text extraction verified.');
+  }catch(e){if(e.code!=='ENOENT')throw e;console.log('Poppler unavailable: PDF structure and print DOM verified.');}
+  console.log(`PDF verified: ${pageCount} pages, ${imageCount} embedded image objects, ${bytes.length} bytes`);
+  await testInfo.attach('完成實作單 PDF（虛構資料）',{path:pdfPath,contentType:'application/pdf'});
+ }
+ await page.reload();await step(10);await expect(page.locator('#progress-text')).toHaveText('已完成 10 / 10');
+ await nav(7);await click(page.getByRole('button',{name:'移除圖片'}));
+ await expect(page.locator('#progress-text')).toHaveText('已完成 8 / 10');
+ await checkExitLocked();
+ // The same UI must now warn about missing data and offer a draft.
+ await page.evaluate(()=>{window.print=()=>{window.auditDraft=true;};});
+ await click(page.locator('.topbar button[onclick="printPortfolio()"]'));
+ await expect(page.locator('dialog')).toBeVisible();
+ await click(page.getByRole('button',{name:'仍然匯出草稿'}));
+ await expect.poll(()=>page.evaluate(()=>window.auditDraft)).toBe(true);
+ await expect(summary).toContainText('草稿');
+ expect(errors).toEqual([]);
+});
