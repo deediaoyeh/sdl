@@ -39,7 +39,7 @@ test('draft export and gated Exit Ticket',async({page})=>{
   d.pathImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構測試.jpg'};
   d.sources.forEach((s,i)=>s.title='來源 '+i);
   d.timelineImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構時間軸.jpg'};
-  d.weeks18.forEach(w=>{w.content='觀察';w.check='記錄';});
+  d.planImage={dataUrl:document.createElement('canvas').toDataURL('image/jpeg'),name:'虛構規劃表.jpg'};
   for(let i=1;i<=9;i++)state.completed[i]=i!==6;
   saveState();initUI();
  });
@@ -57,17 +57,39 @@ test('draft export and gated Exit Ticket',async({page})=>{
  expect(await page.evaluate(()=>isStepUnlocked(10))).toBe(false);
 
 });
-test('18-week table and mobile width',async({page})=>{
+test('step 08 only requires one planning picture, persists and imports',async({page})=>{
  await page.locator('#mode-free').click();
  if(await page.locator('.mobile-nav-toggle').isVisible()) await page.locator('.mobile-nav-toggle').click();
  await page.locator('.nav-item[onclick*="goToStep(8)"]').click();
- await expect(page.locator('#workspace .data-table tbody tr')).toHaveCount(18);
+ await expect(page.locator('#workspace .prompt-box')).toHaveCount(1);
+ await expect(page.locator('#workspace #p-step8')).toContainText('請用 OGSM 檢視我上傳的完整時間軸圖片');
+ await expect(page.locator('#workspace input[type=file]')).toHaveCount(1);
+ await expect(page.locator('#workspace textarea,#workspace input[type=text],#workspace table,#p-step8-weeks')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- await page.locator('button[onclick="export18WeeksCSV()"]').click();
- await expect(page.locator('dialog')).toBeVisible();
+ await expect(page.locator('#sdl-checks')).toContainText('尚缺 1 項');
+ await page.locator('.complete-toggle').click();
+ await expect(page.locator('#plan-image-input')).toBeFocused();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await page.locator('#plan-image-input').setInputFiles({name:'損毀.jpg',mimeType:'image/jpeg',buffer:Buffer.from('invalid')});
+ await expect(page.locator('#plan-image-status')).toContainText('無法讀取圖片');
+ await page.locator('#plan-image-input').setInputFiles({name:'18週規劃表.png',mimeType:'image/png',buffer:await planFixture(page)});
+ await expect(page.locator('#plan-image-preview')).toBeVisible();
+ await expect(page.locator('#sdl-checks')).toContainText('必填內容齊全');
+ await page.locator('.complete-toggle').click();await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await page.reload();await expect(page.locator('#plan-image-preview')).toBeVisible();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
  const download=page.waitForEvent('download');
- await page.getByRole('button',{name:'仍然匯出草稿'}).click();
- expect((await download).suggestedFilename()).toContain('.csv');
+ await page.locator('.topbar button[onclick="exportJSON()"]').click();
+ const file=await readFile(await (await download).path());
+ expect(JSON.parse(file.toString()).data.planImage.name).toBe('18週規劃表.png');
+ await page.locator('#plan-image-input').setInputFiles({name:'新規劃表.jpg',mimeType:'image/jpeg',buffer:await imageFixture(page,'image/jpeg',900,1500)});
+ await expect(page.locator('#workspace figcaption')).toHaveText('新規劃表.jpg');
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await page.locator('.complete-toggle').click();await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await page.getByRole('button',{name:'移除圖片'}).click();await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await page.locator('#importFile').setInputFiles({name:'進度.json',mimeType:'application/json',buffer:file});
+ await expect(page.locator('#workspace figcaption')).toHaveText('18週規劃表.png');
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
 });
 
 test('responsive layout across narrow phone widths',async({page})=>{
@@ -78,8 +100,8 @@ test('responsive layout across narrow phone widths',async({page})=>{
    await page.evaluate(id=>goToStep(id),step);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    if(width<=680){
-    if(step===5 || step===7){
-     const file=page.locator(step===5?'#path-image-input':'#timeline-image-input');
+    if([5,7,8].includes(step)){
+     const file=page.locator({5:'#path-image-input',7:'#timeline-image-input',8:'#plan-image-input'}[step]);
      const bounds=await file.boundingBox();
      expect(bounds.x).toBeGreaterThanOrEqual(0);
      expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
@@ -131,8 +153,9 @@ test('worksheet prompts and resource links match updated material',async({page})
  await expect(page.locator('#workspace .step-header .step-desc')).toHaveText('上傳一張 XMind 匯出圖片或手繪完整時間軸圖，即可完成本步驟。');
  await page.evaluate(()=>goToStep(8));
  await expect(page.locator('#p-step8')).toContainText('請用 OGSM 檢視我上傳的完整時間軸圖片');
- await expect(page.locator('#p-step8-weeks')).toHaveText('幫我調整成18週，每週1小時的時間計畫表');
- await expect(page.locator('.data-table tbody tr')).toHaveCount(18);
+ await expect(page.locator('#workspace .prompt-box')).toHaveCount(1);
+ await expect(page.locator('#plan-image-input')).toHaveCount(1);
+ await expect(page.locator('#workspace .data-table,#workspace textarea,#p-step8-weeks')).toHaveCount(0);
  await page.evaluate(()=>goToStep(9));
  await expect(page.locator('a[href$="h.61cwtry156n"]')).toHaveCount(1);
  await expect(page.locator('a[href$="h.80x7qvgj2ii0"]')).toHaveCount(1);
@@ -146,6 +169,24 @@ async function imageFixture(page, mimeType='image/png', width=800, height=320){
   ctx.fillStyle='#fff';ctx.font='28px sans-serif';ctx.fillText('Start → Goal',40,70);
   return c.toDataURL(mimeType);
  },{mimeType,width,height});
+ return Buffer.from(dataUrl.split(',')[1],'base64');
+}
+
+async function planFixture(page){
+ const dataUrl=await page.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=1440;c.height=2400;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle='#17324d';ctx.font='bold 54px sans-serif';ctx.fillText('18-week study plan (test)',50,90);
+  ctx.font='38px sans-serif';
+  for(let i=0;i<18;i++){
+   const y=130+i*122;
+   ctx.fillStyle=i%2?'#f0f5fa':'#e2edf7';ctx.fillRect(48,y,1344,115);
+   ctx.fillStyle='#18334d';ctx.fillText('Week '+String(i+1).padStart(2,'0'),70,y+68);
+   ctx.fillText('Observation and record',345,y+68);
+   ctx.fillText('Check',1090,y+68);
+  }
+  return c.toDataURL('image/png');
+ });
  return Buffer.from(dataUrl.split(',')[1],'base64');
 }
 
@@ -302,7 +343,8 @@ test('steps 05 and 07 use independent image-only entries and export both images'
  expect(await page.evaluate(()=>state.data.pathImage.name)).toBe('路徑草圖.jpg');
  await page.evaluate(()=>goToStep(8));
  await expect(page.locator('#p-step8')).toContainText('檢視我上傳的完整時間軸圖片');
- await expect(page.locator('#workspace .data-table tbody tr')).toHaveCount(18);
+ await expect(page.locator('#plan-image-input')).toHaveCount(1);
+ await expect(page.locator('#workspace .data-table')).toHaveCount(0);
 });
 
 test('legacy timeline drafts keep old text but require one new image',async({page})=>{
@@ -325,7 +367,7 @@ test('legacy timeline drafts keep old text but require one new image',async({pag
 });
 
 // End-to-end student flow: only public UI controls, no injection of answers/completed flags.
-test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render complete PDF and draft',async({page,browserName},testInfo)=>{
+test('mobile student end-to-end: upload three pictures, gate Exit Ticket, render complete PDF and draft',async({page,browserName},testInfo)=>{
  test.setTimeout(120000);
  const click=async locator=>testInfo.project.use.hasTouch?locator.tap():locator.click();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -394,31 +436,34 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  await expect(page.locator('#progress-text')).toHaveText('已完成 7 / 10');
  await nav(5);await expect(page.locator('#path-image-preview')).toBeVisible();
  await nav(7);await next(8);
- await fill({ogsmO:'完成圖鑑',ogsmG:'10種植物',ogsmS:'每週觀察',ogsmM:'10種圖鑑及照片',ogsmFix:'調整查證時段'});
- for(let i=0;i<18;i++){
-  await page.locator('input[oninput="updateWeek('+i+', \'content\', this.value)"]').fill('第'+(i+1)+'週實作記錄');
-  await page.locator('input[oninput="updateWeek('+i+', \'check\', this.value)"]').fill('第'+(i+1)+'週成果核對');
- }
+ await expect(page.locator('#workspace .prompt-box')).toHaveCount(1);
+ await expect(page.locator('#p-step8')).toContainText('請用 OGSM 檢視我上傳的完整時間軸圖片');
+ await expect(page.locator('#workspace input[type=file]')).toHaveCount(1);
+ await expect(page.locator('#workspace textarea,#workspace table')).toHaveCount(0);
+ await complete(7);await expect(page.locator('#plan-image-input')).toBeFocused();
+ await page.locator('#plan-image-input').setInputFiles({name:'18週規劃表-手機測試.png',mimeType:'image/png',buffer:await planFixture(page)});
+ await expect(page.locator('#plan-image-preview')).toBeVisible();
  await complete(8);await next(9);
  await fill({reflectLearned:'學會查證辨識',reflectDifficulty:'名稱相似，查詢第二個來源',reflectNext:'增加比較特徵'});
  await checkExitLocked();await complete(9);await next(10);
  await fill({exitLearned:'已學會獨立規劃',exitConfused:'植物辨識的進階問題',exitNext:'下一步補充觀察記錄'});
  await complete(10);
 
- // The actual export button must prepare the complete print DOM and wait for both decoded images.
+ // The actual export button must prepare the complete print DOM and wait for all three decoded images.
  // The OS-specific print dialog is intercepted in automation; Chromium also produces a real PDF.
  await page.evaluate(()=>{window.print=()=>{window.auditPrint=(window.auditPrint||0)+1;window.auditPrintImages=[...document.querySelectorAll('#print-summary img')].map(i=>({alt:i.alt,w:i.naturalWidth,h:i.naturalHeight}));};});
  await click(page.locator('#workspace button[onclick="printPortfolio()"]'));
  await expect.poll(()=>page.evaluate(()=>window.auditPrint)).toBe(1);
  const images=await page.evaluate(()=>window.auditPrintImages);
- expect(images.map(i=>i.alt)).toEqual(['學習路徑圖','完整時間軸圖']);
+ expect(images.map(i=>i.alt)).toEqual(['學習路徑圖','完整時間軸圖','18 週自主學習規劃表']);
  expect(images.every(i=>i.w>0&&i.h>0)).toBe(true);
  const summary=page.locator('#print-summary');
  await expect(summary).not.toContainText('草稿');
- await expect(summary.locator('tbody tr')).toHaveCount(18);
+ await expect(summary.locator('tbody tr')).toHaveCount(0);
+ await expect(summary.locator('.print-path-image')).toHaveCount(3);
  await expect(summary).toContainText('閱讀指引｜本步驟免填寫。');
  await expect(summary).not.toContainText('舊版填寫紀錄：');
- for(const value of ['虛構植物觀察','18週完成10種植物圖鑑','路徑圖-測試.png','時間軸-直式手機測試.jpg','第18週實作記錄','第18週成果核對','已學會獨立規劃','下一步補充觀察記錄'])await expect(summary).toContainText(value);
+ for(const value of ['虛構植物觀察','18週完成10種植物圖鑑','路徑圖-測試.png','時間軸-直式手機測試.jpg','18週規劃表-手機測試.png','已學會獨立規劃','下一步補充觀察記錄'])await expect(summary).toContainText(value);
  if(browserName==='chromium'){
   const pdfPath=testInfo.outputPath('完成實作單.pdf');
   const bytes=await page.pdf({path:pdfPath,format:'A4',printBackground:true,margin:{top:'10mm',right:'10mm',bottom:'10mm',left:'10mm'}});
@@ -426,13 +471,13 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
   expect(raw.startsWith('%PDF-')).toBe(true);
   const pageCount=(raw.match(/\/Type\s*\/Page\b/g)||[]).length;
   const imageCount=(raw.match(/\/Subtype\s*\/Image\b/g)||[]).length;
-  expect(pageCount).toBeGreaterThanOrEqual(2);expect(imageCount).toBeGreaterThanOrEqual(2);
+  expect(pageCount).toBeGreaterThanOrEqual(2);expect(imageCount).toBeGreaterThanOrEqual(3);
   expect(bytes.length).toBeGreaterThan(15000);
   // Poppler on the runner permits independent PDF text and embedded-image verification.
   const {execFileSync}=await import('node:child_process');
   try{
    const txt=execFileSync('pdftotext',['-layout',pdfPath,'-'],{encoding:'utf8'}).replace(/\s/g,'');
-   for(const v of ['虛構植物觀察','第18週實作記錄','第18週成果核對','已學會獨立規劃','下一步補充觀察記錄'])expect(txt).toContain(v);
+   for(const v of ['虛構植物觀察','18週規劃表-手機測試.png','已學會獨立規劃','下一步補充觀察記錄'])expect(txt).toContain(v);
    const listed=execFileSync('pdfimages',['-list',pdfPath],{encoding:'utf8'});
    console.log('PDF images:',listed);
    console.log('PDF text extraction verified.');
@@ -440,8 +485,17 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
   console.log(`PDF verified: ${pageCount} pages, ${imageCount} embedded image objects, ${bytes.length} bytes`);
   await testInfo.attach('完成實作單 PDF（虛構資料）',{path:pdfPath,contentType:'application/pdf'});
  }
+ const download=page.waitForEvent('download');
+ await click(page.locator('.topbar button[onclick="exportJSON()"]'));
+ const progressFile=await readFile(await (await download).path());
+ const saved=JSON.parse(progressFile.toString()).data;
+ expect([saved.pathImage.name,saved.timelineImage.name,saved.planImage.name]).toEqual(['路徑圖-測試.png','時間軸-直式手機測試.jpg','18週規劃表-手機測試.png']);
+ expect(new Set([saved.pathImage.dataUrl,saved.timelineImage.dataUrl,saved.planImage.dataUrl]).size).toBe(3);
  await page.reload();await step(10);await expect(page.locator('#progress-text')).toHaveText('已完成 10 / 10');
- await nav(7);await click(page.getByRole('button',{name:'移除圖片'}));
+ await nav(8);await expect(page.locator('#plan-image-preview')).toBeVisible();
+ expect(await page.evaluate(()=>[state.data.pathImage.name,state.data.timelineImage.name,state.data.planImage.name])).toEqual(['路徑圖-測試.png','時間軸-直式手機測試.jpg','18週規劃表-手機測試.png']);
+ await click(page.getByRole('button',{name:'移除圖片'}));
+ expect(await page.evaluate(()=>[state.data.pathImage.name,state.data.timelineImage.name,state.data.planImage])).toEqual(['路徑圖-測試.png','時間軸-直式手機測試.jpg',null]);
  await expect(page.locator('#progress-text')).toHaveText('已完成 8 / 10');
  await checkExitLocked();
  // The same UI must now warn about missing data and offer a draft.
@@ -451,6 +505,9 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  await click(page.getByRole('button',{name:'仍然匯出草稿'}));
  await expect.poll(()=>page.evaluate(()=>window.auditDraft)).toBe(true);
  await expect(summary).toContainText('草稿');
+ await page.locator('#importFile').setInputFiles({name:'完整進度.json',mimeType:'application/json',buffer:progressFile});
+ await expect(page.locator('#progress-text')).toHaveText('已完成 10 / 10');
+ expect(await page.evaluate(()=>[state.data.pathImage.name,state.data.timelineImage.name,state.data.planImage.name])).toEqual(['路徑圖-測試.png','時間軸-直式手機測試.jpg','18週規劃表-手機測試.png']);
  expect(errors).toEqual([]);
 });
 
@@ -498,4 +555,32 @@ test('step 06 is read-only and automatically passes; legacy notes survive withou
  await expect.poll(()=>page.evaluate(()=>window.__printedLegacy)).toBe(true);
  await expect(page.locator('#print-summary')).toContainText('舊版查證筆記');
  await expect(page.locator('#print-summary')).toContainText('閱讀指引｜本步驟免填寫。');
+});
+
+test('legacy OGSM and 18-week records remain available, but require a new image',async({page})=>{
+ const legacy=await page.evaluate(()=>{
+  const old=structuredClone(DEFAULT_STATE);
+  delete old.data.planImage;old.mode='free';old.currentStep=8;old.completed[8]=true;
+  old.data.ogsmO='舊版自主學習目標';old.data.ogsmFix='舊版修訂理由';
+  old.data.weeks18[0].content='舊版第一週任務';old.data.weeks18[17].check='舊版第十八週成果';
+  return JSON.stringify(old);
+ });
+ await page.locator('#importFile').setInputFiles({name:'舊進度.json',mimeType:'application/json',buffer:Buffer.from(legacy)});
+ await expect(page.locator('.step-title')).toContainText('08｜');
+ await expect(page.locator('#progress-text')).toHaveText('已完成 0 / 10');
+ await expect(page.locator('#sdl-checks')).toContainText('尚缺 1 項');
+ await expect(page.locator('#workspace textarea,#workspace table,#workspace input[type=text]')).toHaveCount(0);
+ await page.getByText('舊版 OGSM 與18週規劃紀錄（僅供參考）',{exact:true}).click();
+ await expect(page.locator('#workspace')).toContainText('舊版自主學習目標');
+ await expect(page.locator('#workspace')).toContainText('舊版第十八週成果');
+ await page.locator('#plan-image-input').setInputFiles({name:'新18週規劃表.png',mimeType:'image/png',buffer:await planFixture(page)});
+ await expect(page.locator('#plan-image-preview')).toBeVisible();
+ await page.locator('.complete-toggle').click();
+ await expect(page.locator('#progress-text')).toHaveText('已完成 1 / 10');
+ await page.evaluate(()=>{window.print=()=>{window.__legacyPlanPrinted=true;};});
+ await page.locator('.topbar button[onclick="printPortfolio()"]').click();
+ await page.getByRole('button',{name:'仍然匯出草稿'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.__legacyPlanPrinted)).toBe(true);
+ await expect(page.locator('#print-summary')).toContainText('舊版第十八週成果');
+ await expect(page.locator('#print-summary img[alt="18 週自主學習規劃表"]')).toHaveCount(1);
 });
