@@ -67,3 +67,58 @@ test('18-week table and mobile width',async({page})=>{
  await page.getByRole('button',{name:'仍然匯出草稿'}).click();
  expect((await download).suggestedFilename()).toContain('.csv');
 });
+
+test('responsive layout across narrow phone widths',async({page})=>{
+ await page.locator('#mode-free').click();
+ for(const width of [320,360,390,430,768]){
+  await page.setViewportSize({width,height:850});
+  for(const step of [1,2,3,4,5,6,7,8,9]){
+   await page.evaluate(id=>goToStep(id),step);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+   if(width<=680){
+    const table=page.locator('#workspace .data-table');
+    if(await table.count()){
+     await expect(table.first()).toHaveCSS('display','block');
+     const field=table.first().locator('tbody input').first();
+     await expect(field).toHaveCSS('font-size','16px');
+     expect(await field.getAttribute('aria-label')).toBeTruthy();
+     const bounds=await field.boundingBox();
+     expect(bounds.x).toBeGreaterThanOrEqual(0);
+     expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+    }
+   }
+  }
+ }
+});
+
+test('worksheet prompts and resource links match updated material',async({page})=>{
+ await page.locator('[oninput^="updateTopicLive"]').fill('植物觀察');
+ await expect(page.locator('#p-step1')).toHaveText('請依 SMART 逐項檢視我的學習目標「植物觀察」，指出不夠具體之處，協助我修訂');
+ await expect(page.locator('a[href*="92cfbb51-6b40-4405-8f1e-36db2821df8a"]')).toHaveCount(1);
+ await expect(page.locator('a[href$="h.jx8orezctyan"]')).toHaveCount(1);
+ await page.locator('#mode-free').click();
+ await page.evaluate(()=>goToStep(3));
+ await expect(page.locator('#p-step3')).toContainText('等我回答後再繼續');
+ await page.evaluate(()=>goToStep(4));
+ await expect(page.locator('.prompt-box')).toHaveCount(0);
+ await expect(page.locator('.no-ai-banner')).toContainText('XMind');
+ await page.evaluate(()=>goToStep(5));
+ await expect(page.locator('#p-step4')).toContainText('適當的心智圖分支');
+ await page.evaluate(()=>goToStep(6));
+ await expect(page.locator('#p-step6-sources')).toHaveText('根據我的草圖，整理出相關的參考資料。');
+ await page.locator('textarea[oninput*="researchQuestion"]').fill('植物如何分類？');
+ await expect(page.locator('#p-step6')).toContainText('植物如何分類？');
+ await page.locator('input[oninput^="updateSource(0,"]').first().fill('資料甲');
+ await page.locator('input[oninput^="updateSource(1,"]').first().fill('資料甲');
+ await expect(page.locator('#source-count')).toHaveText('1');
+ await page.locator('input[oninput^="updateSource(1,"]').first().fill('資料乙');
+ await expect(page.locator('#source-count')).toHaveText('2');
+ await page.reload();
+ await expect(page.locator('#source-count')).toHaveText('2');
+ await page.evaluate(()=>goToStep(8));
+ await expect(page.locator('#p-step8-weeks')).toHaveText('幫我調整成18週，每週1小時的時間計畫表');
+ await expect(page.locator('.data-table tbody tr')).toHaveCount(18);
+ await page.evaluate(()=>goToStep(9));
+ await expect(page.locator('a[href$="h.61cwtry156n"]')).toHaveCount(1);
+ await expect(page.locator('a[href$="h.80x7qvgj2ii0"]')).toHaveCount(1);
+});

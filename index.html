@@ -808,14 +808,54 @@
       .print-table tr { page-break-inside: avoid; }
     }
   </style>
-<style>.sdl-missing{outline:2px solid #dc2626!important;outline-offset:1px;scroll-margin:120px}.sdl-required{color:#b91c1c;font-size:.78rem}.sdl-guide{font-size:.85rem;color:#475569}.sdl-panel{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-top:18px}.sdl-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:45vh;overflow:auto}.sdl-dialog{width:min(680px,94vw);max-height:85vh;border:1px solid #cbd5e1;border-radius:14px;padding:18px}.sdl-dialog::backdrop{background:#0006}.sdl-dialog>button{margin:4px}</style></head>
+<style>.sdl-missing{outline:2px solid #dc2626!important;outline-offset:1px;scroll-margin:120px}.sdl-required{color:#b91c1c;font-size:.78rem}.sdl-guide{font-size:.85rem;color:#475569}.sdl-panel{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin-top:18px}.sdl-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:45vh;overflow:auto}.sdl-dialog{width:min(680px,94vw);max-height:85vh;border:1px solid #cbd5e1;border-radius:14px;padding:18px}.sdl-dialog::backdrop{background:#0006}.sdl-dialog>button{margin:4px}</style><style>
+/* Mobile-first accessibility refinements; print styles remain independent. */
+@media screen {
+  .layout > *, .workspace, .sidebar, .meta-card > *, .grid-2 > *, .timeline-sandbox > *, .prompt-head > * { min-width: 0; }
+  .workspace, .prompt-text, .example-drawer, .sdl-links, .nav-item, .sdl-dialog { overflow-wrap: anywhere; }
+  .sdl-links .btn, .chip, .nav-item { white-space: normal; max-width: 100%; }
+  .sdl-dialog { box-sizing:border-box; max-width:calc(100vw - 24px); }
+  .mindmap-preview { overflow-x:auto; }
+  .mindmap-preview svg { min-width: 480px; }
+  .workspace textarea { resize: vertical; max-width: 100%; }
+}
+@media screen and (max-width: 680px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap:12px; }
+  .mindmap-preview svg { min-width:680px; }
+  .workspace { scroll-margin-top:12px; }
+  .topbar-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .topbar-actions .btn, .btn, .mode-btn, .chip, .copy-btn, .nav-item, .mobile-nav-toggle, .complete-toggle, .smart-pill { min-height:44px; }
+  .chip { display:inline-flex!important; align-items:center; }
+  .smart-pill { max-width:100%; }
+  .workspace input:not([type=checkbox]), .workspace textarea, .workspace select { font-size:16px!important; min-height:44px; max-width:100%; }
+  .workspace textarea { min-height:88px; }
+  .workspace .grid-2 { grid-template-columns:minmax(0,1fr); }
+  .prompt-head .copy-btn { width:100%; justify-content:center; }
+  .timeline-node, .timeline-mid { flex:none; width:100%; }
+  .step-footer { display:grid; grid-template-columns:minmax(0,1fr); }
+  .step-footer .btn { justify-content:center; }
+  .sdl-dialog { max-height:85dvh; overflow-y:auto; }
+  .sdl-links { max-height:32vh; }
+  .sdl-links .btn { width:100%; justify-content:flex-start; text-align:left; }
+  .workspace .data-table { display:block; width:100%; min-width:0; }
+  .workspace .data-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .workspace .data-table tbody { display:grid; gap:10px; padding:6px; }
+  .workspace .data-table tr { display:block; min-width:0; border:1px solid var(--border); border-radius:12px; padding:12px; background:#fff; }
+  .workspace .data-table td { display:block; border:0; width:100%; padding:5px 0; }
+  .workspace .data-table td[data-mobile-label]::before { content:attr(data-mobile-label); display:block; font-size:.85rem; font-weight:700; margin-bottom:4px; }
+  .workspace .data-table input { border:1px solid var(--border); padding:9px; }
+  .weeks-editor { max-height:none!important; overflow:visible!important; border:0!important; }
+  .meta-strip input { min-height:44px; }
+}
+</style>
+</head>
 <body>
 
   <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
       <h1>AI 協作自主學習實作工作坊</h1>
-      <p>先形成自己的問題、看見自己的思考，再與 AI 一起前進</p>
+      <p>依序完成，每步做完再勾選。提示語中的 OOOO 換成自己的內容，最後用自己的話記錄。</p>
     </div>
 
     <div class="topbar-actions">
@@ -932,7 +972,7 @@
     "id": 1,
     "stage": "階段一｜形成方向",
     "title": "01｜找出具體的主題與目標",
-    "desc": "先寫想學的主題；沒有想法時，可參考筆記本或主題發想提示語。"
+    "desc": "先寫下想學的主題。還沒想法時，可用下方筆記本找靈感，或用「主題發想」提示語從生活經驗找問題。"
   },
   {
     "id": 2,
@@ -950,44 +990,44 @@
     "id": 4,
     "stage": "階段三｜規劃路徑",
     "title": "04｜自己思考從起點到目標的「路徑」",
-    "desc": "先不問 AI，寫下起點與目標，依序整理中間的做法，不確定處標記問號。",
+    "desc": "先不問 AI。在左端寫第 3 步的起點，右端寫第 2 步的目標，再想中間要做哪些事。",
     "noAI": true
   },
   {
     "id": 5,
     "stage": "階段三｜規劃路徑",
     "title": "05｜詢問 AI 從起點到目標的「路徑」",
-    "desc": "把第 4 步草圖交給 AI，比較兩條路徑，保留自己的想法並標示採用建議。"
+    "desc": "把第 4 步的草圖交給 AI。保留自己的想法，用另一種顏色標出你採用的建議。"
   },
   {
     "id": 6,
     "stage": "階段三｜規劃路徑",
     "title": "06｜練習使用 Gemini Notebook",
-    "desc": "選一個不懂的詞寫成問題，找至少兩份資料，核對作者、時間與引用原文。"
+    "desc": "從第 5 步圈出的詞中選一個，寫成你想弄懂的問題。"
   },
   {
     "id": 7,
     "stage": "階段三｜規劃路徑",
     "title": "07｜繪製完整時間軸",
-    "desc": "整合第 4 步草圖、第 5 步建議與第 6 步查證內容，分階段列出任務與成果。"
+    "desc": "回到第 4 步的草圖，加入第 5 步採用的建議和第 6 步查證後的內容。"
   },
   {
     "id": 8,
     "stage": "階段三｜規劃路徑",
     "title": "08｜用 OGSM 深入思考策略",
-    "desc": "逐段檢查時間軸的策略可行性與成果證據，說明修正理由。"
+    "desc": "把第 7 步的時間軸交給 AI，逐段檢查做法是否可行、成果能否驗證。"
   },
   {
     "id": 9,
     "stage": "階段四｜行動與省思",
     "title": "09｜與 AI 對話解決問題並省思",
-    "desc": "選一個實際卡住的地方，和 AI 逐題釐清原因與做法，試過後自行反思。"
+    "desc": "選一個實際卡住的地方，和 AI 逐題釐清原因與做法。試過後，用自己的話寫下省思。"
   },
   {
     "id": 10,
     "stage": "階段四｜行動與省思",
     "title": "10｜EXIT TICKET 離堂小紙條",
-    "desc": "完成前九步後，獨立回顧、提出疑問與延伸行動，不使用 AI。",
+    "desc": "完成前 9 步後，請獨立回想並填寫，不使用 AI。",
     "noAI": true
   }
 ];
@@ -1169,7 +1209,7 @@
 
       if (step.id === 1) {
         const topic = d.topic.trim() || "OOOO";
-        const prompt = `請用 SMART 檢視「${topic}」，問我想做到什麼程度、如何驗證、何時完成，再協助我修訂目標。`;
+        const prompt = `請依 SMART 逐項檢視我的學習目標「${topic}」，指出不夠具體之處，協助我修訂`;
         body = `
           <div class="example-drawer">
             <div class="example-drawer-title">💡 想不到主題？點選教師資料庫範例快速帶入：</div>
@@ -1180,19 +1220,19 @@
               <div class="example-drawer-title">主題還不確定？試試以下兩種方法：</div>
               <div class="chip-row">
                 <a class="chip" style="text-decoration:none;display:inline-block" href="https://notebook.google.com/notebook/92cfbb51-6b40-4405-8f1e-36db2821df8a" target="_blank" rel="noopener noreferrer">① NotebookLM 主題探索 ↗</a>
-                <a class="chip" style="text-decoration:none;display:inline-block" href="https://docs.google.com/document/d/1gMtNBqQi_M_zwMeCMkBYKBNHg-0L2-q4aX9pphZ9HJQ/edit?tab=t.0#heading=h.jx8orezctyan" target="_blank" rel="noopener noreferrer">② 自主學習共備-Gem ↗</a>
+                <a class="chip" style="text-decoration:none;display:inline-block" href="https://docs.google.com/document/d/1gMtNBqQi_M_zwMeCMkBYKBNHg-0L2-q4aX9pphZ9HJQ/edit?tab=t.0#heading=h.jx8orezctyan" target="_blank" rel="noopener noreferrer">② 主題發想提示語 ↗</a>
               </div>
-              <p style="font-size:.84rem;margin:8px 0 0;color:var(--accent);">先探索自己感興趣的方向，參考資源提供的建議，再回到下方，用自己的話填寫自主學習主題。以上資源為選用，可能需要登入 Google 帳號或取得存取權限。</p>
+              <p style="font-size:.84rem;margin:8px 0 0;color:var(--accent);">方法一：開啟筆記本，瀏覽案例找靈感。方法二：開啟「自主學習主題發想」文件，將提示語複製到 AI，從生活觀察與舊經驗找出問題。最後回到這裡，用自己的話填寫主題。資源為選用，可能需要 Google 帳號或存取權限。</p>
             </div>
           </div>
           <div class="field">
-            <label>我的自主學習主題</label>
+            <label>我的自主學習主題／初步學習目標</label>
             <input type="text" value="${esc(d.topic)}" placeholder="輸入你想學的主題，例如：用 Python 做出成績分析圖表" oninput="updateTopicLive(this.value)" />
           </div>
-          ${promptCardHTML("步驟 01 提示語（自動帶入你的主題）", "p-step1", prompt)}
+          ${promptCardHTML("步驟 01 SMART 提示語（自動帶入初步學習目標）", "p-step1", prompt)}
           <div class="field">
-            <label>SMART 目標（貼上 AI 修訂後的目標，並自行微調）</label>
-            <textarea rows="3" placeholder="貼上修訂後的 SMART 目標..." oninput="updateData('smartGoal', this.value)">${esc(d.smartGoal)}</textarea>
+            <label>SMART 目標（參考 AI 建議，用自己的話修訂）</label>
+            <textarea rows="3" placeholder="寫下修訂後的 SMART 目標..." oninput="updateData('smartGoal', this.value)">${esc(d.smartGoal)}</textarea>
             <div class="smart-checks">
               ${[
                 ["S", "S 具體：我要學會什麼"],
@@ -1238,7 +1278,7 @@
           ${promptCardHTML("步驟 02 提示語（自動帶入 SMART 目標與條件）", "p-step2", prompt)}
           <div class="field">
             <label>修訂後目標</label>
-            <textarea rows="3" placeholder="貼上依條件修訂後的目標..." oninput="updateData('revisedGoal', this.value)">${esc(d.revisedGoal)}</textarea>
+            <textarea rows="3" placeholder="用自己的話寫下依脈絡修訂後的目標..." oninput="updateData('revisedGoal', this.value)">${esc(d.revisedGoal)}</textarea>
           </div>
         `;
       } else if (step.id === 3) {
@@ -1249,19 +1289,19 @@
           <div class="grid-2">
             <div class="field">
               <label>✅ 我已經會（Known）</label>
-              <textarea rows="5" placeholder="回答 AI 五題後，整理出你已經具備的能力或知識..." oninput="updateData('known', this.value)">${esc(d.known)}</textarea>
+              <textarea rows="5" placeholder="回答 AI 的提問後，用實例說明自己已經會的能力或知識..." oninput="updateData('known', this.value)">${esc(d.known)}</textarea>
             </div>
             <div class="field">
               <label>❓ 我還不會（Unknown）</label>
-              <textarea rows="5" placeholder="列出還不清楚、需要查資料或練習的部分..." oninput="updateData('unknown', this.value)">${esc(d.unknown)}</textarea>
+              <textarea rows="5" placeholder="用實例說明還不會、需要查資料或練習的部分..." oninput="updateData('unknown', this.value)">${esc(d.unknown)}</textarea>
             </div>
           </div>
         `;
       } else if (step.id === 5) {
         const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
         const startStr = `已知：${d.known.trim() || "OOOO"}；還不會：${d.unknown.trim() || "OOOO"}`;
-        const promptStd = `我的起點是「${d.selfStart.trim() || startStr}」，目標是「${g}」。請看我的草圖（${d.selfIdeas.trim() || "OOOO"}），指出可能遺漏的步驟，說明原因，再整理成 4～6 個心智圖分支。`;
-        const promptLesson = `完整的教案設計必須包括那些項目`;
+        const promptStd = `我的起點是「${d.selfStart.trim() || startStr}」，目標是「${g}」。請看我的草圖（${d.selfIdeas.trim() || "OOOO"}），指出可能遺漏的步驟，說明原因，再整理成適當的心智圖分支。`;
+        const promptLesson = `完整的教案設計必須包括哪些項目？`;
         const activePrompt = d.mindmapMode === "lesson" ? promptLesson : promptStd;
         body = `
           <div class="field">
@@ -1273,7 +1313,7 @@
           </div>
           ${promptCardHTML("步驟 05 提示語", "p-step4", activePrompt)}
           <div class="field">
-            <label>互動心智圖分支編輯（4～6 個主要分支）</label>
+            <label>心智圖繪製區（4～6 個主要分支）</label>
             <div id="branches-list">
               ${d.branches.map((b, idx) => `
                 <div class="branch-card">
@@ -1290,33 +1330,40 @@
               <button class="btn btn-sm btn-accent" onclick="downloadMindmapSVG()">下載心智圖 (.svg)</button>
             </div>
           </div>
-          <div class="mindmap-preview" id="mindmap-svg-wrap"></div><div class="field"><label>比較兩條路徑：我採用哪些建議？哪些詞還不懂？</label><textarea rows="4" oninput="updateData('pathComparison', this.value)">${esc(d.pathComparison)}</textarea></div>
+          <div class="mindmap-preview" id="mindmap-svg-wrap"></div><p class="step-desc">保留自己的草圖；若用紙筆或 XMind，可用另一種顏色標記採用的 AI 建議，把還不懂的詞圈起來，留到第 6 步查證。</p><div class="field"><label>比一比兩條路徑：哪些建議值得加入？哪些詞還不懂？</label><textarea rows="4" oninput="updateData('pathComparison', this.value)">${esc(d.pathComparison)}</textarea></div>
         `;
       } else if (step.id === 4) {
         body = `
-          <div class="no-ai-banner">🧠 獨立思考區：本步驟刻意不提供 AI 提示語。請先只寫起點與終點，在中間加入自己的疑問與想法，再進入下一步查證資料。</div>
+          <div class="no-ai-banner">🧠 獨立思考區：先不問 AI。從起點到終點，依序寫下自己想到的步驟；沒把握的地方標上「？」。也可以先用紙筆繪畫，再轉成 XMind 圖檔讓 AI 容易讀取。</div>
           <div class="timeline-sandbox">
             <div class="timeline-node">
-              <strong>起點（現在）</strong>
+              <strong>起點（第 3 步）</strong>
               <textarea rows="3" style="margin-top:6px;width:100%;" placeholder="我現在的位置..." oninput="updateData('selfStart', this.value)">${esc(d.selfStart)}</textarea>
             </div>
             <div class="timeline-mid">
-              <strong>✍️ 中段留白：我的規劃與不熟悉的疑問</strong>
-              <textarea rows="4" style="margin-top:6px;width:100%;" placeholder="不急著問 AI，寫下你覺得需要先搞懂什麼..." oninput="updateData('selfIdeas', this.value)">${esc(d.selfIdeas)}</textarea>
+              <strong>✍️ 時間軸草圖：自己想到的步驟</strong>
+              <textarea rows="4" style="margin-top:6px;width:100%;" placeholder="依序寫下從起點到目標的作法，沒把握的地方標「？」..." oninput="updateData('selfIdeas', this.value)">${esc(d.selfIdeas)}</textarea>
             </div>
             <div class="timeline-node">
-              <strong>終點（目標）</strong>
+              <strong>終點（第 2 步目標）</strong>
               <textarea rows="3" style="margin-top:6px;width:100%;" placeholder="最後想達成的樣子..." oninput="updateData('selfEnd', this.value)">${esc(d.selfEnd)}</textarea>
             </div>
           </div>
         `;
       } else if (step.id === 6) {
-        const topic = d.topic.trim() || "OOOO";
+        const goal = d.revisedGoal.trim() || d.smartGoal.trim() || d.topic.trim() || "OOOO";
         const prompt = `請根據匯入的資料回答「${d.researchQuestion.trim() || "OOOO"}」，整理三個重點並標明來源。若說法不同，請指出差異。`;
-        const validCount = d.sources.filter(s => s.title.trim() || s.url.trim()).length;
+        const validCount = new Set(d.sources.map(s => s.title.trim().toLowerCase()).filter(Boolean)).size;
         body = `
+          <div class="field"><label>我想弄懂的問題</label><textarea rows="2" placeholder="從第 5 步仍不懂的詞，寫成一個想查證的問題" oninput="updateData('researchQuestion', this.value);document.getElementById('p-step6').innerText='請根據匯入的資料回答「'+(this.value.trim()||'OOOO')+'」，整理三個重點並標明來源。若說法不同，請指出差異。'">${esc(d.researchQuestion)}</textarea></div>
+          <div class="example-drawer">
+            <div class="example-drawer-title">搜尋參考資料</div>
+            <p>搜尋時可以把學習目標「${esc(goal)}」當作關鍵字，也可以用其他關鍵字，找至少兩份資料，看看內容是否符合你的問題。</p>
+            <a class="chip" href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer">開啟 Gemini Notebook（NotebookLM） ↗</a>
+          </div>
+          ${promptCardHTML("步驟 06 尋找參考資料提示語", "p-step6-sources", "根據我的草圖，整理出相關的參考資料。")}
           <div class="field">
-            <label>已登錄資料來源（至少 2 份｜目前有效：${validCount} 份）</label>
+            <label>已登錄資料來源（至少 2 份｜目前有效：<span id="source-count">${validCount}</span> 份）</label>
             ${d.sources.map((s, idx) => `
               <div class="grid-2" style="margin-bottom:8px;">
                 <input type="text" value="${esc(s.title)}" placeholder="資料來源 ${idx + 1} 名稱" oninput="updateSource(${idx}, 'title', this.value)" />
@@ -1325,15 +1372,16 @@
             `).join("")}
             <button class="btn btn-sm" onclick="addSource()">＋ 新增資料來源</button>
           </div>
-          <div class="field"><label>我想弄懂的問題</label><textarea rows="2" oninput="updateData('researchQuestion', this.value);document.getElementById('p-step6').innerText='請根據匯入的資料回答「'+(this.value.trim()||'OOOO')+'」，整理三個重點並標明來源。若說法不同，請指出差異。'">${esc(d.researchQuestion)}</textarea></div>${promptCardHTML("步驟 06 NotebookLM 專用提示語（核對引用原文）", "p-step6", prompt)}
+          <p class="step-desc">把資料和你最後決定的時間軸圖加入筆記本，提出問題。點開回答中的引用，回到原文核對。</p>
+          ${promptCardHTML("步驟 06 NotebookLM 提示語（查證引用）", "p-step6", prompt)}
           <div class="field">
-            <label>資料整理重點（記得閱讀原始網頁，避免 AI 整理漏掉關鍵資訊）</label>
-            <textarea rows="5" placeholder="貼上 NotebookLM 整理的 3 個重點與引用來源..." oninput="updateData('notebookNotes', this.value)">${esc(d.notebookNotes)}</textarea>
+            <label>我查到的資料（重點、引用原文及查證結果）</label>
+            <textarea rows="5" placeholder="用自己的話整理查到的重點，註明引用來源及核對結果..." oninput="updateData('notebookNotes', this.value)">${esc(d.notebookNotes)}</textarea>
           </div>
         `;
       } else if (step.id === 7) {
         body = `
-          <p class="step-desc" style="margin-bottom:12px;">將學習期限切成數個階段，列出每階段的時間、任務與可檢查成果。</p>
+          <p class="step-desc" style="margin-bottom:12px;">分階段標出時間、任務與可檢查的成果。再看一次，照這個順序做，能從起點走到目標嗎？</p>
           <div class="table-scroll">
             <table class="data-table">
               <thead>
@@ -1358,25 +1406,27 @@
         `;
       } else if (step.id === 8) {
         const g = d.revisedGoal.trim() || d.smartGoal.trim() || "OOOO";
-        const tlText = d.timelinePhases.map(p => `${p.phase}(${p.time}): ${p.task || "未填"}`).join("；");
-        const prompt = `請用 OGSM 檢視我的時間軸（${tlText}）。依照總目標「${g}」，逐段列出可衡量的階段目標、可行策略，以及判斷是否達成的證據，並指出需要調整的地方。最後整理成 18 週自主學習規劃表。`;
+        const tlText = d.timelinePhases.map(p => `${p.phase}(${p.time}): ${p.task || "未填"}，成果：${p.outcome || "未填"}`).join("；");
+        const prompt = `請用 OGSM 檢視我的時間軸（${tlText}）。依照總目標「${g}」，逐段列出可衡量的階段目標、可行策略，以及判斷是否達成的證據，並指出需要調整的地方。`;
         body = `
-          ${promptCardHTML("步驟 08 OGSM ＋ 18 週規劃表提示語", "p-step8", prompt)}
+          ${promptCardHTML("步驟 08 OGSM 檢視提示語", "p-step8", prompt)}
           <div class="grid-2">
             <div class="field"><label>O｜總目標</label><textarea rows="2" oninput="updateData('ogsmO', this.value)">${esc(d.ogsmO)}</textarea></div>
-            <div class="field"><label>G｜各階段要達到什麼程度？</label><textarea rows="2" oninput="updateData('ogsmG', this.value)">${esc(d.ogsmG)}</textarea></div>
-            <div class="field"><label>S｜每個階段打算怎麼做？</label><textarea rows="2" oninput="updateData('ogsmS', this.value)">${esc(d.ogsmS)}</textarea></div>
-            <div class="field"><label>M｜用什麼證據判斷是否達成？</label><textarea rows="2" oninput="updateData('ogsmM', this.value)">${esc(d.ogsmM)}</textarea></div>
+            <div class="field"><label>G｜各階段目標？</label><textarea rows="2" oninput="updateData('ogsmG', this.value)">${esc(d.ogsmG)}</textarea></div>
+            <div class="field"><label>S｜每個階段怎麼做？</label><textarea rows="2" oninput="updateData('ogsmS', this.value)">${esc(d.ogsmS)}</textarea></div>
+            <div class="field"><label>M｜用什麼證據判斷達成階段目標？</label><textarea rows="2" oninput="updateData('ogsmM', this.value)">${esc(d.ogsmM)}</textarea></div>
           </div>
           <div class="field">
             <label style="color:var(--danger);">我決定如何修正時間軸？為什麼？（若不需修正，請說明理由）</label>
             <textarea rows="2" oninput="updateData('ogsmFix', this.value)">${esc(d.ogsmFix)}</textarea>
           </div>
+          <p class="step-desc">如果需要進一步分配時間，可以請 AI 協助調整，例如：</p>
+          ${promptCardHTML("時間分配參考提示語（選用）", "p-step8-weeks", "幫我調整成18週，每週1小時的時間計畫表")}
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;">
             <strong>18 週自主學習規劃表（可直接編輯並匯出 CSV）</strong>
             <button class="btn btn-sm btn-accent" onclick="export18WeeksCSV()">匯出 18 週規劃表 (.csv)</button>
           </div>
-          <div style="max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch;margin-top:8px;border:1px solid var(--border);border-radius:10px;">
+          <div class="weeks-editor" style="max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch;margin-top:8px;border:1px solid var(--border);border-radius:10px;">
             <table class="data-table" style="margin-top:0;">
               <thead>
                 <tr><th style="width:76px;">週次</th><th>學習內容</th><th>備註（方法、資源、策略）</th><th>檢核指標</th></tr>
@@ -1401,11 +1451,11 @@
           ${promptCardHTML("步驟 09 檢視問題與省思提示語", "p-step9", prompt)}
           <div class="example-drawer">
             <div class="example-drawer-title">💡 省思參考資源（選用）</div>
-            <p style="font-size:.88rem;margin:0 0 8px;">如果不知道如何深入省思，可以參考教師提供的「好好寫自主學習心得」提示詞，從認知、技能、情意三個面向與 AI 對話。</p>
+            <p style="font-size:.88rem;margin:0 0 8px;">也可以直接複製「檢視問題」或「撰寫省思」的提示語，讓 AI 引導你釐清問題、從認知、技能與情意面向反思。</p>
             <div class="chip-row">
               <a class="chip" style="text-decoration:none;display:inline-block" href="https://docs.google.com/document/d/1gMtNBqQi_M_zwMeCMkBYKBNHg-0L2-q4aX9pphZ9HJQ/edit?tab=t.0#heading=h.61cwtry156n" target="_blank" rel="noopener noreferrer">檢視問題 ↗</a><a class="chip" style="text-decoration:none;display:inline-block" href="https://docs.google.com/document/d/1gMtNBqQi_M_zwMeCMkBYKBNHg-0L2-q4aX9pphZ9HJQ/edit?tab=t.0#heading=h.80x7qvgj2ii0" target="_blank" rel="noopener noreferrer">撰寫省思 ↗</a>
             </div>
-            <p style="font-size:.84rem;margin:8px 0 0;color:var(--accent);">開啟文件後，找到「好好寫自主學習心得」段落並複製提示詞使用。若遇到困難，也可參考「在自主學習中跟學生一起檢視問題」。對話後請用自己的話填寫下方三項省思，不要直接複製 AI 產出的心得。第 10 步離堂小紙條仍須獨立完成。</p>
+            <p style="font-size:.84rem;margin:8px 0 0;color:var(--accent);">開啟對應文件段落，複製其中提示語到 AI 使用。對話後請用自己的話填寫下方三項省思，不要直接複製 AI 產出的心得。第 10 步離堂小紙條仍須獨立完成。</p>
           </div>
           <div class="field"><label>我學會了什麼觀念或做法？請舉一個例子。</label><textarea rows="3" oninput="updateData('reflectLearned', this.value)">${esc(d.reflectLearned)}</textarea></div>
           <div class="field"><label>遇到困難時，我怎麼想、怎麼做？結果如何？</label><textarea rows="3" oninput="updateData('reflectDifficulty', this.value)">${esc(d.reflectDifficulty)}</textarea></div>
@@ -1453,7 +1503,7 @@
       state.data.topic = val;
       saveState();
       const el = document.getElementById("p-step1");
-      if (el) el.innerText = `請用 SMART 檢視「${val.trim() || "OOOO"}」，問我想做到什麼程度、如何驗證、何時完成，再協助我修訂目標。`;
+      if (el) el.innerText = `請依 SMART 逐項檢視我的學習目標「${val.trim() || "OOOO"}」，指出不夠具體之處，協助我修訂`;
     }
 
     function toggleSmartCheck(k, checked) {
@@ -1538,6 +1588,8 @@
     function updateSource(idx, key, val) {
       state.data.sources[idx][key] = val;
       saveState();
+      const count = document.getElementById('source-count');
+      if (count) count.textContent = new Set(state.data.sources.map(s => s.title.trim().toLowerCase()).filter(Boolean)).size;
     }
 
     function addSource() {
@@ -1623,14 +1675,14 @@
       document.getElementById("print-summary").innerHTML = `
         <h1>AI 協作自主學習實作單</h1>
         <p><strong>班級：</strong>${esc(m.className)}　<strong>姓名：</strong>${esc(m.studentName)}　<strong>日期：</strong>${esc(m.date)}</p>
-        <div class="print-block"><h3>01｜確認 SMART 目標</h3><p>主題：${esc(d.topic)}</p><p>SMART 目標：${esc(d.smartGoal)}</p></div>
-        <div class="print-block"><h3>02｜加入條件</h3><p>對象：${esc(d.targetAudience)}｜每週可用時間：${esc(d.weeklyTime)}｜期限：${esc(d.deadline)}｜資源：${esc(d.resources)}｜作品：${esc(d.deliverable)}</p><p>修訂後目標：${esc(d.revisedGoal)}</p></div>
-        <div class="print-block"><h3>03｜找出學習起點</h3><p>我已經會：${esc(d.known)}</p><p>我還不會：${esc(d.unknown)}</p></div>
-        <div class="print-block"><h3>04｜自己思考路徑</h3><p>起點：${esc(d.selfStart)} → 終點：${esc(d.selfEnd)}</p><p>個人想法：${esc(d.selfIdeas)}</p></div>
-        <div class="print-block"><h3>05｜AI 協作與心智圖</h3>${d.branches.map(b => `<p>• ${esc(b.title)}：${esc(b.items)}</p>`).join("")}<p>比較與採用：${esc(d.pathComparison)}</p></div>
-        <div class="print-block"><h3>06｜資料來源與 Notebook 重點</h3>${d.sources.map((s, i) => `<p>來源 ${i + 1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}<p>問題：${esc(d.researchQuestion)}</p><p>重點整理：${esc(d.notebookNotes)}</p></div>
-        <div class="print-block"><h3>07｜完整時間軸</h3>${d.timelinePhases.map(p => `<p>${esc(p.phase)}（${esc(p.time)}）：${esc(p.task)}｜成果：${esc(p.outcome)}</p>`).join("")}</div>
-        <div class="print-block"><h3>08｜OGSM 檢視</h3><p>O：${esc(d.ogsmO)}</p><p>G：${esc(d.ogsmG)}</p><p>S：${esc(d.ogsmS)}</p><p>M：${esc(d.ogsmM)}</p><p>需要修正：${esc(d.ogsmFix)}</p></div>
+        <div class="print-block"><h3>01｜找出具體的主題與目標</h3><p>主題：${esc(d.topic)}</p><p>SMART 目標：${esc(d.smartGoal)}</p></div>
+        <div class="print-block"><h3>02｜加入脈絡</h3><p>對象：${esc(d.targetAudience)}｜每週可用時間：${esc(d.weeklyTime)}｜期限：${esc(d.deadline)}｜資源：${esc(d.resources)}｜作品：${esc(d.deliverable)}</p><p>修訂後目標：${esc(d.revisedGoal)}</p></div>
+        <div class="print-block"><h3>03｜透過 AI 引導確認起點</h3><p>我已經會：${esc(d.known)}</p><p>我還不會：${esc(d.unknown)}</p></div>
+        <div class="print-block"><h3>04｜自己思考從起點到目標的「路徑」</h3><p>起點：${esc(d.selfStart)} → 終點：${esc(d.selfEnd)}</p><p>個人想法：${esc(d.selfIdeas)}</p></div>
+        <div class="print-block"><h3>05｜詢問 AI 從起點到目標的「路徑」</h3>${d.branches.map(b => `<p>• ${esc(b.title)}：${esc(b.items)}</p>`).join("")}<p>比較與採用：${esc(d.pathComparison)}</p></div>
+        <div class="print-block"><h3>06｜練習使用 Gemini Notebook</h3>${d.sources.map((s, i) => `<p>來源 ${i + 1}：${esc(s.title)} ${esc(s.url)}</p>`).join("")}<p>問題：${esc(d.researchQuestion)}</p><p>重點整理：${esc(d.notebookNotes)}</p></div>
+        <div class="print-block"><h3>07｜繪製完整時間軸</h3>${d.timelinePhases.map(p => `<p>${esc(p.phase)}（${esc(p.time)}）：${esc(p.task)}｜成果：${esc(p.outcome)}</p>`).join("")}</div>
+        <div class="print-block"><h3>08｜用 OGSM 深入思考策略</h3><p>O：${esc(d.ogsmO)}</p><p>G：${esc(d.ogsmG)}</p><p>S：${esc(d.ogsmS)}</p><p>M：${esc(d.ogsmM)}</p><p>需要修正：${esc(d.ogsmFix)}</p></div>
         <div class="print-block print-weeks-block">
           <h3>08｜18 週自主學習規劃表</h3>
           <table class="print-table">
@@ -1649,8 +1701,14 @@
             </tbody>
           </table>
         </div>
-        <div class="print-block"><h3>09｜與 AI 對話並寫省思</h3><p>學到了：${esc(d.reflectLearned)}</p><p>困難：${esc(d.reflectDifficulty)}</p><p>下次會：${esc(d.reflectNext)}</p></div>
-        <div class="print-block"><h3>10｜EXIT TICKET 離堂小紙條</h3><p>① 今天學會：${esc(d.exitLearned)}</p><p>② 還不懂：${esc(d.exitConfused)}</p><p>③ 下一步：${esc(d.exitNext)}</p></div>
+        <div class="print-block"><h3>09｜與 AI 對話解決問題並省思</h3><p>我學會了什麼觀念或做法？請舉一個例子。
+${esc(d.reflectLearned)}</p><p>遇到困難時，我怎麼想、怎麼做？結果如何？
+${esc(d.reflectDifficulty)}</p><p>下次我會調整什麼？為什麼？
+${esc(d.reflectNext)}</p></div>
+        <div class="print-block"><h3>10｜EXIT TICKET 離堂小紙條</h3><p>① 回顧｜今天我學會了什麼？哪個步驟最有幫助？
+${esc(d.exitLearned)}</p><p>② 疑問｜我還不懂什麼？
+${esc(d.exitConfused)}</p><p>③ 延伸｜今天又想到什麼新問題？下一步想怎麼做？
+${esc(d.exitNext)}</p></div>
       `;
       window.print();
     }
@@ -1703,6 +1761,19 @@ function installValidation(){
  initUI();
 }
 installValidation();
+const originalResponsiveRender = renderWorkspace;
+function applyResponsiveLabels(){
+  document.querySelectorAll('#workspace .data-table').forEach(table=>{
+    const labels=Array.from(table.querySelectorAll('thead th')).map(th=>th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.cells).forEach((td,i)=>{
+      if(labels[i])td.dataset.mobileLabel=labels[i];
+      td.querySelectorAll('input,textarea').forEach(input=>{if(labels[i])input.setAttribute('aria-label',labels[i]);});
+    }));
+  });
+}
+renderWorkspace=function(){originalResponsiveRender();applyResponsiveLabels();};
+applyResponsiveLabels();
+
 
   </script>
 </body>
