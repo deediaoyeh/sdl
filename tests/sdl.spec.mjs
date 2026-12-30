@@ -127,6 +127,8 @@ test('worksheet prompts and resource links match updated material',async({page})
  await page.evaluate(()=>goToStep(7));
  await expect(page.locator('#timeline-image-input')).toHaveCount(1);
  await expect(page.locator('#workspace .data-table')).toHaveCount(0);
+ await expect(page.locator('#workspace')).not.toContainText('紅框為尚未完成的必填欄位。資料來源網址、每週備註及個人資料為選填。');
+ await expect(page.locator('#workspace .step-header .step-desc')).toHaveText('上傳一張 XMind 匯出圖片或手繪完整時間軸圖，即可完成本步驟。');
  await page.evaluate(()=>goToStep(8));
  await expect(page.locator('#p-step8')).toContainText('請用 OGSM 檢視我上傳的完整時間軸圖片');
  await expect(page.locator('#p-step8-weeks')).toHaveText('幫我調整成18週，每週1小時的時間計畫表');
@@ -342,6 +344,7 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  const nav=async n=>{
   if(await page.locator('.mobile-nav-toggle').isVisible()&&!(await page.locator('.nav-item[onclick*="goToStep('+n+')"]').isVisible()))await click(page.locator('.mobile-nav-toggle'));
   await click(page.locator('.nav-item[onclick*="goToStep('+n+')"]'));await step(n);
+  await expect.poll(()=>page.evaluate(()=>window.scrollY),{timeout:5000}).toBe(0);
  };
  const checkExitLocked=async()=>{
   const toggle=page.locator('.mobile-nav-toggle');
@@ -376,6 +379,8 @@ test('mobile student end-to-end: upload two pictures, gate Exit Ticket, render c
  await expect(page.locator('.complete-toggle')).toHaveText('☑ 免填寫，自動完成');
  await expect(page.locator('#workspace input,#workspace textarea,#sdl-checks')).toHaveCount(0);
  await next(7);
+ await expect(page.locator('#workspace')).not.toContainText('紅框為尚未完成的必填欄位。資料來源網址、每週備註及個人資料為選填。');
+ await expect(page.locator('#workspace input[type=file]')).toHaveCount(1);
  await complete(6);await expect(page.locator('#timeline-image-input')).toBeFocused();
  await page.locator('#timeline-image-input').setInputFiles({name:'無效.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad')});
  await expect(page.locator('#timeline-image-status')).toContainText('無法讀取圖片');
