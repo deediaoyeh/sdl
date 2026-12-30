@@ -1036,7 +1036,7 @@
     "id": 6,
     "stage": "階段三｜規劃路徑",
     "title": "06｜練習使用 Gemini Notebook",
-    "desc": "從第 5 步圈出的詞中選一個，寫成你想弄懂的問題。"
+    "desc": ""
   },
   {
     "id": 7,
@@ -1434,7 +1434,7 @@
           <div>
             <span class="step-tag ${step.noAI ? "no-ai" : ""}">${esc(step.stage)}${step.noAI ? "・無 AI 思考區" : ""}</span>
             <h2 class="step-title">${esc(step.title)}</h2>
-            <p class="step-desc">${esc(step.desc)}</p>
+            ${step.desc ? `<p class="step-desc">${esc(step.desc)}</p>` : ""}
           </div>
         </div>
         ${body}

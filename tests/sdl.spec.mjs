@@ -116,7 +116,8 @@ test('worksheet prompts and resource links match updated material',async({page})
  await expect(page.locator('#path-image-input')).toHaveCount(1);
  await expect(page.locator('#workspace')).not.toContainText('保留自己的想法，可用另一種顏色');
  await page.evaluate(()=>goToStep(6));
- await expect(page.locator('.step-desc').first()).toHaveText('從第 5 步圈出的詞中選一個，寫成你想弄懂的問題。');
+ await expect(page.locator('#workspace .step-desc')).toHaveCount(0);
+ await expect(page.locator('#workspace')).not.toContainText('從第 5 步圈出的詞中選一個，寫成你想弄懂的問題。');
  await expect(page.locator('.step6-reading ol li')).toHaveCount(3);
  await expect(page.locator('.step6-reading strong')).toHaveText('根據我的草圖，整理出相關的參考資料');
  await expect(page.locator('#workspace input, #workspace textarea, #workspace .prompt-box, #workspace .sdl-guide, #sdl-checks')).toHaveCount(0);
